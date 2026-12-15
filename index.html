@@ -926,6 +926,43 @@
     .gtitle { font-size: 30px; } .gclose { width: 60px; height: 60px; } .gdots i { width: 14px; height: 14px; }
   }
 
+  /* ==================== ALL SHORTS ====================
+     Every short from the checked channels, in three age-group tabs, as a picture grid. */
+  #allShortsView { background: var(--bg); }
+  .asBody { flex: 1; overflow-y: auto; overscroll-behavior-y: contain;
+            padding: 10px 14px calc(var(--navh) + 16px + env(safe-area-inset-bottom)); }
+  .asTabs { display: flex; gap: 8px; max-width: 1460px; margin: 0 auto 8px; }
+  .asTab { flex: 1; min-width: 0; border: none; cursor: pointer; border-radius: 14px; background: var(--chipbg); color: var(--tx);
+           padding: 8px 4px; min-height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+           font: 500 14px "Roboto", "Segoe UI", sans-serif; transition: transform var(--t-tap) var(--spring); }
+  .asTab:active { transform: scale(.95); }
+  .asTab .em { font-size: 24px; line-height: 1; }
+  .asTab small { font-size: 11px; color: var(--tx2); }
+  .asTab.on { background: var(--tx); color: var(--bg); }
+  .asTab.on small { color: var(--bg); opacity: .75; }
+  .asNote { max-width: 1460px; margin: 0 auto 8px; font: 400 12px "Roboto", "Segoe UI", sans-serif; color: var(--tx2); }
+  .asCats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; max-width: 1460px; margin: 0 auto 12px; padding-bottom: 2px; }
+  .asCats::-webkit-scrollbar { display: none; }
+  .asCat { flex: none; border: none; cursor: pointer; border-radius: 8px; background: var(--chipbg); color: var(--tx);
+           padding: 7px 12px; white-space: nowrap; font: 500 14px "Roboto", "Segoe UI", sans-serif; }
+  .asCat.on { background: var(--tx); color: var(--bg); }
+  .asGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 10px; max-width: 1460px; margin: 0 auto; }
+  .asGrid .empty { grid-column: 1 / -1; }
+  #allShortsView .sshort { width: auto; flex: none; }
+  #allShortsView .sshort .sthumb { width: 100%; height: auto; aspect-ratio: 9 / 16; }
+  @supports not (aspect-ratio: 1) {
+    #allShortsView .sshort .sthumb { height: 0; padding-top: 177.78%; }
+    #allShortsView .sshort .sthumb img { position: absolute; inset: 0; }
+  }
+  #allShortsView button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+  .asMore { grid-column: 1 / -1; height: 1px; }
+  @media (min-width: 700px) { .asGrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+  @media (min-width: 1900px) {
+    .asGrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .asTab { font-size: 20px; min-height: 92px; } .asTab .em { font-size: 34px; } .asTab small { font-size: 15px; }
+    .asCat { font-size: 18px; padding: 10px 18px; } .asNote { font-size: 16px; }
+  }
+
   /* ---- reduced motion: MUST stay the last rules in this stylesheet so the
      blanket kill out-cascades every equal-specificity animation above ---- */
   @media (prefers-reduced-motion: reduce) {
@@ -1068,11 +1105,26 @@ try {
     </div>
   </div>
 
+  <!-- ============ ALL SHORTS (every short from the checked channels, by age group) ============ -->
+  <div class="view" id="allShortsView">
+    <div class="hd">
+      <img class="logoimg" src="icon-180.png" alt="Toon Kids logo">
+      <h1>All Shorts</h1>
+    </div>
+    <div class="asBody" id="asBody">
+      <div class="asTabs" id="asTabs" role="tablist" aria-label="Age group"></div>
+      <p class="asNote">Only from the checked kids channels · new ones every day</p>
+      <div class="asCats" id="asCats" aria-label="Kind of short"></div>
+      <div class="asGrid" id="asGrid"></div>
+    </div>
+  </div>
+
   <!-- ============ BOTTOM NAVIGATION ============ -->
   <nav id="bottomNav">
     <span id="navPill"></span>
     <button class="navBtn" id="navHome" aria-label="Home"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8 2.4 11h2.8v9.5h5.3V14h3v6.5h5.3V11h2.8L12 2.8z"/></svg>Home</button>
     <button class="navBtn" id="navShorts" aria-label="Shorts"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 2 5.6 13.4h4.8L9.2 22l9.2-11.9h-5L13.2 2z"/></svg>Shorts</button>
+    <button class="navBtn" id="navAll" aria-label="All Shorts"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.5 2.5h7.5v9H3.5zm9.5 0h7.5v9H13zM3.5 13.5h7.5v8H3.5zm9.5 0h7.5v8H13z"/></svg>All Shorts</button>
     <button class="navBtn" id="navGames" aria-label="Games"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M7 6.5h10a5 5 0 0 1 4.9 6l-.9 4.4a3 3 0 0 1-5.2 1.3L14.2 16H9.8l-1.6 2.2A3 3 0 0 1 3 16.9l-.9-4.4a5 5 0 0 1 4.9-6zM7 9.5V11H5.5v1.5H7V14h1.5v-1.5H10V11H8.5V9.5H7zm9.8.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.2 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>Games</button>
     <button class="navBtn" id="navFav" aria-label="Favorites"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.2S4.3 16.1 2.6 11.7C1.2 8.2 3.3 4.8 6.7 4.8c2 0 3.6 1.1 4.4 2.8h1.8c.8-1.7 2.4-2.8 4.4-2.8 3.4 0 5.5 3.4 4.1 6.9-1.7 4.4-9.4 9.5-9.4 9.5z"/></svg>Favorites</button>
   </nav>
@@ -1203,6 +1255,10 @@ try {
         <div class="pp-row" style="margin-top:10px">
           <label class="switch"><input type="checkbox" id="ppGamesOn" aria-label="Show the Games tab"><span></span></label>
           <span style="font-size:13px;font-weight:700;color:var(--muted)">🎮 Show the Games tab</span>
+        </div>
+        <div class="pp-row" style="margin-top:10px">
+          <label class="switch"><input type="checkbox" id="ppAllShortsOn" aria-label="Show the All Shorts tab"><span></span></label>
+          <span style="font-size:13px;font-weight:700;color:var(--muted)">📱 Show the All Shorts tab: every short from the checked kids channels, in tabs for ages 2–4, 5–7 and 8–10 that any child can open</span>
         </div>
         <p class="pp-note">Each game ends after a few rounds. Game time counts toward the daily limit, just like videos.</p>
       </div>
@@ -2236,7 +2292,7 @@ function loadCfg() {
   }
   if (!c || typeof c !== "object") c = {};
   const D = {
-    age: null, soundOn: true, captions: false, gamesOn: true, theme: "auto", afterVideo: "auto", lastGrace: true, timeLimitMin: 0, pin: null, gateFails: 0, gateLockUntil: 0,
+    age: null, soundOn: true, captions: false, gamesOn: true, theme: "auto", afterVideo: "auto", lastGrace: true, allShortsOn: true, timeLimitMin: 0, pin: null, gateFails: 0, gateLockUntil: 0,
     liked: {}, custom: [], seen: {}, resume: {},
     watch: { date: todayStr(), secs: 0, bonus: 0 },
     watchLog: {}, hiddenKeys: [], failCounts: {}, deadIds: [],
@@ -2260,6 +2316,7 @@ function loadCfg() {
   if (m.theme !== "light" && m.theme !== "dark") m.theme = "auto"; // "auto" follows the device
   if (!["auto", "stop", "two", "next"].includes(m.afterVideo)) m.afterVideo = "auto";
   if (typeof m.lastGrace !== "boolean") m.lastGrace = true;
+  if (typeof m.allShortsOn !== "boolean") m.allShortsOn = true;
   ["items", "kws", "blocked", "offCh", "okIds"].forEach(k => { if (!Array.isArray(m.fresh[k])) m.fresh[k] = []; });
   m.fresh.okIds = m.fresh.okIds.filter(okId).slice(-1000);
   m.fresh.offCh = m.fresh.offCh.filter(k => typeof k === "string" && /^UC[\w-]{22}$/.test(k)).slice(-300);
@@ -2662,7 +2719,7 @@ function freshSort(items, dailyStable) {
 const views = { age: document.getElementById("ageView"), kid: document.getElementById("kidView"),
                 home: document.getElementById("homeView"),
                 shorts: document.getElementById("shortsView"), player: document.getElementById("playerView"),
-                games: document.getElementById("gamesView") };
+                games: document.getElementById("gamesView"), allshorts: document.getElementById("allShortsView") };
 /* game state lives up here: navigation code reads it from boot onward,
    long before the games framework further down is parsed */
 let gameCur = null, gameSession = 0, gameCleanups = [], gameLastInput = 0;
@@ -2685,11 +2742,24 @@ function goBack() {
     return;
   }
   if (typeof panel !== "undefined" && panel.style.display === "flex") { closeParentPanel(); return; }
-  if (curView !== "home" && curView !== "age") {
-    if (pendingTabCat) { curCat = pendingTabCat; pendingTabCat = null; }
-    showView("home");
-    renderHome();
+  if (curView !== "home" && curView !== "age") leaveToBase();
+}
+/* where Back lands from shorts / player / games / All Shorts: Shorts opened from All Shorts go back
+   there; everything else goes Home (then on to All Shorts if its tab was tapped from Shorts/Games) */
+let pendingView = null, shortsReturn = null;
+function leaveToBase() {
+  if (curView === "shorts" && shortsReturn === "allshorts" && !pendingTabCat && !pendingView && cfg.allShortsOn !== false) {
+    shortsReturn = null;
+    showView("allshorts");
+    return;
   }
+  shortsReturn = null;
+  if (pendingTabCat) { curCat = pendingTabCat; pendingTabCat = null; }
+  const next = pendingView;
+  pendingView = null;
+  showView("home");
+  renderHome();
+  if (next === "allshorts") openAllShorts();
 }
 let navUndo = 0; // > 0 while the popstate of our own step-back (below) is still on its way
 window.addEventListener("popstate", (e) => {
@@ -2713,11 +2783,7 @@ window.addEventListener("popstate", (e) => {
   }
   // back inside Games closes the open game first, then leaves the hub
   if (curView === "games" && gameCur) { closeGame(); return; }
-  if (curView === "shorts" || curView === "player" || curView === "games") {
-    if (pendingTabCat) { curCat = pendingTabCat; pendingTabCat = null; }
-    showView("home");
-    renderHome();
-  }
+  if (curView === "shorts" || curView === "player" || curView === "games" || curView === "allshorts") leaveToBase();
 });
 let curView = null;
 /* Appearance: light, dark, or "auto" (the default) = whatever the device is set to, live.
@@ -2784,14 +2850,16 @@ function positionNavPill() {
 function updateNav() {
   const nav = document.getElementById("bottomNav");
   // an open game is full-screen: the bar returns on the games hub
-  nav.classList.toggle("show", curView === "home" || curView === "shorts" || (curView === "games" && !gameCur));
+  nav.classList.toggle("show", curView === "home" || curView === "shorts" || curView === "allshorts" || (curView === "games" && !gameCur));
   nav.classList.toggle("dark", curView === "shorts");
-  const tab = curView === "shorts" ? "shorts" : curView === "games" ? "games" : (curCat === "fav" ? "fav" : "home");
+  const tab = curView === "shorts" ? "shorts" : curView === "games" ? "games" : curView === "allshorts" ? "all" : (curCat === "fav" ? "fav" : "home");
   document.getElementById("navHome").classList.toggle("active", tab === "home");
   document.getElementById("navShorts").classList.toggle("active", tab === "shorts");
+  document.getElementById("navAll").classList.toggle("active", tab === "all");
   document.getElementById("navGames").classList.toggle("active", tab === "games");
   document.getElementById("navFav").classList.toggle("active", tab === "fav");
   document.getElementById("navGames").style.display = cfg.gamesOn === false ? "none" : "";
+  document.getElementById("navAll").style.display = cfg.allShortsOn === false ? "none" : "";
   // rAF: offsetLeft reads 0 in the same frame the capsule flips display:none→flex
   positionNavPill();
   requestAnimationFrame(positionNavPill);
@@ -2803,15 +2871,23 @@ function gridSwapFx() {
   g.classList.remove("swap"); void g.offsetWidth; g.classList.add("swap");
 }
 document.getElementById("navHome").addEventListener("click", () => {
-  if (curView === "shorts" || curView === "games") { pendingTabCat = "all"; searchQ = null; goBack(); return; }
+  if (curView === "shorts" || curView === "games" || curView === "allshorts") { pendingTabCat = "all"; pendingView = null; searchQ = null; goBack(); return; }
   curCat = "all"; searchQ = null; renderHome(); updateNav(); gridSwapFx();
 });
 document.getElementById("navFav").addEventListener("click", () => {
-  if (curView === "shorts" || curView === "games") { pendingTabCat = "fav"; searchQ = null; goBack(); return; }
+  if (curView === "shorts" || curView === "games" || curView === "allshorts") { pendingTabCat = "fav"; pendingView = null; searchQ = null; goBack(); return; }
   curCat = "fav"; searchQ = null; renderHome(); updateNav(); gridSwapFx();
 });
 document.getElementById("navShorts").addEventListener("click", () => {
   if (curView !== "shorts") openShorts();
+});
+document.getElementById("navAll").addEventListener("click", () => {
+  if (curView === "allshorts") return;
+  // shorts opened FROM All Shorts: one step back is All Shorts
+  if (curView === "shorts" && shortsReturn === "allshorts") { goBack(); return; }
+  // from Shorts or Games: back to Home first (one history step), then All Shorts on top of it
+  if (curView === "shorts" || curView === "games") { pendingView = "allshorts"; searchQ = null; goBack(); return; }
+  openAllShorts();
 });
 document.getElementById("navGames").addEventListener("click", () => {
   if (curView !== "games") openGames();
@@ -3311,6 +3387,113 @@ function againItems() {
     .map(x => x.it);
 }
 
+/* ---------------- All Shorts ----------------
+   Every short from the CHECKED channels only: the hand-picked catalog and the daily feed of vetted
+   official kids channels (plus device copies of feed favourites). Never links a parent added,
+   keyword-search results or device videos. Parent hides, dead videos, the daily-feed switch,
+   channel switches and "wait for my OK" all still apply (feedItems/keptItems answer to them).
+   Three age-group tabs that anyone can open (the family's choice); the Parent Zone can hide the tab. */
+const AS_TIERS = [["little", "👶", "2–4"], ["big", "🧒", "5–7"], ["super", "🧑", "8–10"]];
+const AS_CHUNK = 36;
+let asTier = null, asCat = "all", asList = [], asShown = 0, asIO = null;
+function checkedShorts(t) {
+  const hid = new Set(cfg.hiddenKeys || []), dead = new Set(cfg.deadIds || []), fest = activeFestival();
+  const seen = new Set(), out = [];
+  for (const it of CATALOG.concat(keptItems().filter(x => x.src), feedItems())) {
+    if (it.kind !== "yt" || it.fmt !== "short" || !okId(it.id) || !(it.tiers || []).includes(t)) continue;
+    if (seen.has(it.id) || hid.has(itemKey(it)) || dead.has(it.id) || (it.fest && it.fest !== fest)) continue;
+    seen.add(it.id);
+    out.push(it);
+  }
+  return out;
+}
+function openAllShorts() {
+  if (cfg.allShortsOn === false || locked()) return;
+  const was = curView;
+  if (!asTier) asTier = tier(); // opens on the child's own age group
+  renderAllShorts();
+  showView("allshorts");
+  if (was === "home") pushNav("allshorts");
+}
+function renderAllShorts() {
+  if (!asTier) asTier = tier();
+  const tabs = document.getElementById("asTabs");
+  tabs.innerHTML = "";
+  AS_TIERS.forEach(([t, em, label]) => {
+    const b = document.createElement("button");
+    b.className = "asTab" + (t === asTier ? " on" : "");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", t === asTier ? "true" : "false");
+    b.innerHTML = '<span class="em">' + em + "</span><span>Ages " + label + "</span><small>" + checkedShorts(t).length + " shorts</small>";
+    b.addEventListener("click", () => {
+      if (asTier === t) return;
+      asTier = t; asCat = "all";
+      renderAllShorts();
+      document.getElementById("asBody").scrollTop = 0;
+    });
+    tabs.appendChild(b);
+  });
+  // newest-to-this-child first: the same daily-stable freshness order as the rest of the app
+  const all = freshSort(checkedShorts(asTier), true);
+  const counts = {};
+  all.forEach(it => { counts[it.cat] = (counts[it.cat] || 0) + 1; });
+  if (asCat !== "all" && !counts[asCat]) asCat = "all";
+  const cats = document.getElementById("asCats");
+  cats.innerHTML = "";
+  const chip = (c, label) => {
+    const b = document.createElement("button");
+    b.className = "asCat" + (c === asCat ? " on" : "");
+    b.textContent = label;
+    b.addEventListener("click", () => { if (asCat === c) return; asCat = c; renderAllShorts(); });
+    cats.appendChild(b);
+  };
+  chip("all", "✨ All");
+  Object.keys(counts).sort((a, b) => counts[b] - counts[a]).forEach(c => chip(c, CAT_LABELS[c] || c));
+  asList = asCat === "all" ? all : all.filter(it => it.cat === asCat);
+  const grid = document.getElementById("asGrid");
+  grid.innerHTML = "";
+  asShown = 0;
+  if (asIO) { asIO.disconnect(); asIO = null; }
+  if (!asList.length) {
+    grid.innerHTML = '<div class="empty">No shorts here yet — new ones arrive every day.</div>';
+    return;
+  }
+  asMore();
+}
+/* cards arrive a screenful at a time: a whole age group is hundreds of pictures */
+function asMore() {
+  const grid = document.getElementById("asGrid");
+  const old = grid.querySelector(".asMore");
+  if (old) old.remove();
+  const end = Math.min(asList.length, asShown + AS_CHUNK);
+  for (let i = asShown; i < end; i++) grid.appendChild(asCard(asList[i], i));
+  asShown = end;
+  if (asShown >= asList.length) return;
+  const s = document.createElement("div");
+  s.className = "asMore";
+  grid.appendChild(s);
+  if ("IntersectionObserver" in window) {
+    if (!asIO) asIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) asMore(); },
+      { root: document.getElementById("asBody"), rootMargin: "600px 0px" });
+    asIO.observe(s);
+  } else setTimeout(asMore, 300); // old browsers: the rest follows a moment later
+}
+function asCard(it, i) {
+  const b = document.createElement("button");
+  b.className = "sshort";
+  b.setAttribute("aria-label", it.title);
+  b.innerHTML =
+    '<div class="sthumb"><span class="sph">🎬</span><img loading="lazy" src="https://i.ytimg.com/vi/' + it.id + '/oardefault.jpg" alt="" data-vid="' + it.id + '" data-alt="hqdefault,mqdefault,default" onload="thumbOk(this)" onerror="thumbErr(this)"></div>' +
+    '<div class="t">' + escapeHtml(it.title) + "</div>";
+  b.addEventListener("click", () => {
+    // the swipe feed plays this age group (and kind) on from the tapped short; a window of 60 keeps
+    // old phones light, with a few earlier ones above it
+    const from = Math.max(0, i - 10), list = asList.slice(from, i + 50);
+    openShorts(list, i - from);
+  });
+  return b;
+}
+
 function renderSearchResults() {
   const box = document.getElementById("searchResults");
   if (!box) return;
@@ -3403,6 +3586,7 @@ function openShorts(list, startIdx) {
   document.getElementById("shortsOffline").style.display = "none";
   buildFeed((startIdx || 0) + 3);
   const prevView = curView;
+  if (prevView !== "shorts") shortsReturn = prevView === "allshorts" ? "allshorts" : null;
   showView("shorts");
   // tab-switching from Games reuses its history entry, so Back still lands on Home
   if (prevView !== "shorts" && prevView !== "games") pushNav("shorts");
@@ -4603,6 +4787,7 @@ function renderPanel() {
   document.getElementById("ppTheme").value = cfg.theme === "light" || cfg.theme === "dark" ? cfg.theme : "auto";
   document.getElementById("ppAfter").value = ["stop", "two", "next"].includes(cfg.afterVideo) ? cfg.afterVideo : "auto";
   document.getElementById("ppGrace").checked = cfg.lastGrace !== false;
+  document.getElementById("ppAllShortsOn").checked = cfg.allShortsOn !== false;
   document.getElementById("ppSaveWarn").style.display = saveFailed ? "block" : "none";
   const pActive = Date.now() < (cfg.pausedUntil || 0);
   document.getElementById("ppPauseActiveRow").style.display = pActive ? "flex" : "none";
@@ -4672,6 +4857,11 @@ document.getElementById("ppAfter").addEventListener("change", (e) => {
   saveCfg();
 });
 document.getElementById("ppGrace").addEventListener("change", (e) => { cfg.lastGrace = e.target.checked; saveCfg(); });
+document.getElementById("ppAllShortsOn").addEventListener("change", (e) => {
+  cfg.allShortsOn = e.target.checked;
+  saveCfg();
+  updateNav();
+});
 document.getElementById("ppTheme").addEventListener("change", (e) => {
   const v = e.target.value;
   cfg.theme = v === "light" || v === "dark" ? v : "auto";
@@ -5432,7 +5622,7 @@ document.addEventListener("keydown", (e) => {
     if (panel.style.display === "flex") { e.preventDefault(); goBack(); return; }
     // Games: same as the X. Backspace stays with an open game (Word Scramble takes a letter back with it)
     if (curView === "games") { if (gameCur && e.key === "Backspace") return; e.preventDefault(); if (!e.repeat) goBack(); return; }
-    if (curView === "shorts" || curView === "player") { e.preventDefault(); goBack(); }
+    if (curView === "shorts" || curView === "player" || curView === "allshorts") { e.preventDefault(); goBack(); }
     return;
   }
   if (panel.style.display === "flex" || gateWrap.style.display === "flex") return;
@@ -5593,6 +5783,7 @@ function gsSyncPayload() {
     gamesOn: cfg.gamesOn !== false,
     afterVideo: cfg.afterVideo || "auto",
     lastGrace: cfg.lastGrace !== false,
+    allShortsOn: cfg.allShortsOn !== false,
     pausedUntil: cfg.pausedUntil || 0,
     pin: cfg.pin,
     timeLimitMin: cfg.timeLimitMin,
@@ -5626,6 +5817,7 @@ function gsApplyPayload(p) {
   if (typeof p.gamesOn === "boolean") cfg.gamesOn = p.gamesOn;
   if (["auto", "stop", "two", "next"].includes(p.afterVideo)) cfg.afterVideo = p.afterVideo;
   if (typeof p.lastGrace === "boolean") cfg.lastGrace = p.lastGrace;
+  if (typeof p.allShortsOn === "boolean") cfg.allShortsOn = p.allShortsOn;
   // a payload may only STRENGTHEN the pause lock, never clear one that's
   // running (same principle as the PIN rule below); expiry handles the rest
   const pu = Number(p.pausedUntil);
@@ -6441,6 +6633,10 @@ window.addEventListener("storage", (e) => {
     // (but never yank the search input out from under a typing child)
     if (curView === "home" || curView === "age") {
       if (!(searchQ !== null && document.activeElement && document.activeElement.id === "searchInput")) renderHome();
+    }
+    else if (curView === "allshorts") {
+      // switched off in another copy: leave it the way Back would; otherwise show the new hides at once
+      if (cfg.allShortsOn === false) goBack(); else renderAllShorts();
     }
     else if (curView === "shorts") {
       const blockedSet = new Set(cfg.fresh.blocked || []);
