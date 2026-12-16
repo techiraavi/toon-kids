@@ -1,13 +1,21 @@
 name: Daily feed
 
-# Every morning: pick up the newest uploads of the vetted channels (.github/feed-sources.json),
-# filter them (.github/scripts/build-feed.mjs) and publish them as feed.json, which the app reads.
-# Needs no API key and no secrets. A failed run changes nothing: the app keeps yesterday's feed.
-# To take one video out for good: add its id to .github/feed-block.json and push (or run this by hand).
+# Once a day: pick up the newest uploads of the vetted channels (.github/feed-sources.json), filter them
+# (.github/scripts/build-feed.mjs) and publish them as feed.json, which the app reads.
+# Needs no API key and no secrets.
+# When YouTube does not answer (its feed server has outages), nothing is added and the app keeps the
+# feed it has; takedowns are still applied. Such a run is marked failed only when a person started it
+# or when the feed has had no full build for 3 days.
+# To take one video out for good: add its id to .github/feed-block.json and push. That push starts
+# this job at once.
 
 on:
   schedule:
-    - cron: "17 0 * * *"   # 00:17 UTC = 05:47 in India, before the children are up
+    # GitHub starts scheduled runs late: for this repository 1 to 19 hours late in December 2026.
+    - cron: "17 0 * * *"   # 00:17 UTC = 05:47 in India
+  push:
+    branches: [main]
+    paths: [".github/feed-block.json"]   # a hand takedown is applied at once
   workflow_dispatch:        # "Run workflow" button on the Actions tab
 
 permissions:
@@ -21,7 +29,7 @@ concurrency:
 jobs:
   feed:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30     # the script keeps its own clock and is done well before this
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,9 +65,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null || { echo "::error::The Pages build request failed; feed.json is committed but not published yet."; exit 1; }
 
-      # YouTube refused or ignored many requests: what could be published was, but say so loudly.
-      - name: Report a degraded run
-        if: steps.build.outputs.degraded == 'true'
+      # The build step ends well even when YouTube refused or ignored requests, so that what could be
+      # published (a takedown above all) is published first. This step then marks the run as failed
+      # when the script asked for it: "degraded" and "outage" in build-feed.mjs.
+      - name: Report a run that needs attention
+        if: steps.build.outputs.degraded == 'true' || steps.build.outputs.outage == 'loud'
         run: |
-          echo "::error::YouTube refused or ignored many of today's requests (see the build step's summary). The feed may not have grown today."
+          echo "::error::YouTube refused or ignored many of this run's requests (see the build step's summary). The feed may not have grown."
           exit 1
