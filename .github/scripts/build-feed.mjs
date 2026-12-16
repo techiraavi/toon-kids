@@ -203,19 +203,42 @@ const goneToday = [];
 // 1) newest uploads of every channel. A feed that answers 404 is asked once more (YouTube's feed
 //    server sometimes answers 404 for hours); a 200 that is not an Atom feed counts as a failure.
 let rssFetches = 0, rss404 = 0;
-const fetched = await pool(sources, 6, async src => {
-  const tail = src.cid.slice(2), res = {};
-  for (const fmt of ['short', 'video']) {
-    if (!src[fmt]) { res[fmt] = []; continue; }
-    const url = 'https://www.youtube.com/feeds/videos.xml?playlist_id=' + (fmt === 'short' ? 'UUSH' : 'UULF') + tail;
-    let r = await get(url);
-    if (r.status === 404) { await sleep(2000); r = await get(url); }
-    rssFetches++; if (r.status === 404) rss404++;
-    res[fmt] = r.status === 200 && /<feed[\s>]/.test(r.text) ? parseRss(r.text) : r.status === 404 ? [] : null; // 404: the channel has none of this kind
-    await sleep(120);
-  }
-  return res;
-});
+// One feed, once. list: its uploads; [] when the channel has none of this kind (404); null when YouTube
+// gave no usable answer, with what it said instead in why (for the log).
+async function askFeed(src, fmt) {
+  const url = 'https://www.youtube.com/feeds/videos.xml?playlist_id=' + (fmt === 'short' ? 'UUSH' : 'UULF') + src.cid.slice(2);
+  let r = await get(url);
+  if (r.status === 404) { await sleep(2000); r = await get(url); }
+  if (r.status === 200 && /<feed[\s>]/.test(r.text)) return { list: parseRss(r.text), why: '' };
+  if (r.status === 404) return { list: [], why: '404' };
+  return { list: null, why: r.status === 200 ? '200 without a feed' : r.status === -1 ? 'no connection' : 'status ' + r.status };
+}
+const fetched = sources.map(src => ({ short: src.short ? null : [], video: src.video ? null : [] }));
+// Asks the given feeds. Once 8 in a row give nothing, YouTube has stopped answering this server: the rest
+// are not asked now (asking on only lengthens the block) and come back as missed too.
+async function askFeeds(jobs, workers, gap) {
+  let streak = 0; const missed = [];
+  await pool(jobs, workers, async j => {
+    if (streak >= 8) { missed.push({ i: j.i, fmt: j.fmt, why: 'not asked' }); return; }
+    const r = await askFeed(sources[j.i], j.fmt);
+    rssFetches++; if (r.why === '404') rss404++;
+    if (r.list === null) { streak++; missed.push({ i: j.i, fmt: j.fmt, why: r.why }); }
+    else { streak = 0; fetched[j.i][j.fmt] = r.list; }
+    await sleep(gap);
+  });
+  return missed;
+}
+const feedJobs = sources.flatMap((src, i) => ['short', 'video'].filter(f => src[f]).map(fmt => ({ i, fmt })));
+let missedFeeds = await askFeeds(feedJobs, 4, 200);
+// YouTube limits how many feeds one server may read in a row (2026-12-16: with 156 channels the daily job
+// got answers for only 75). Feeds without an answer are asked again after a pause, two at a time.
+const whyMissed = () => { const by = {}; for (const m of missedFeeds) by[m.why] = (by[m.why] || 0) + 1; return Object.entries(by).map(([w, n]) => n + ' x ' + w).join(', '); };
+for (let round = 1; missedFeeds.length && round <= 3; round++) {
+  console.log(missedFeeds.length + ' of ' + feedJobs.length + ' channel feeds gave no answer (' + whyMissed() + '); asking them again in ' + 60 * round + ' s (round ' + round + ' of 3)');
+  await sleep(60000 * round);
+  missedFeeds = await askFeeds(missedFeeds, 2, 600);
+}
+if (missedFeeds.length) console.log(missedFeeds.length + ' of ' + feedJobs.length + ' channel feeds still gave no answer (' + whyMissed() + ')');
 if (rssFetches >= 10 && rss404 > rssFetches * 0.5) {
   console.error('YouTube RSS answered 404 for ' + rss404 + ' of ' + rssFetches + ' feeds; leaving feed.json as it is.');
   process.exit(1);
