@@ -2273,10 +2273,13 @@ function okId(id) { return /^[A-Za-z0-9_-]{11}$/.test(id || ""); }
 const FEED_KEY = "toonKids.feed.v1";
 const FEED_CANON = "https://techiraavi.github.io/toon-kids/feed.json";
 const FEED_CATS = ["cartoon", "play", "song", "learn", "quiz", "telugu", "hindi", "world", "story", "move", "craft", "calm"];
-let dailyFeed = { updated: "", at: 0, sources: [], items: [], gone: [] };
+let dailyFeed = { updated: "", built: "", sources: [], items: [], gone: [] };
 let feedLive = null; // the feed items this device shows right now; see feedItems()
 /* Nothing in the file is trusted beyond its shape: every field is checked, and a file that
-   does not look right is ignored whole. */
+   does not look right is ignored whole.
+   Two times: "updated" is when the file was written and tells one file from another; "built" is
+   when a full build last changed it and tells how old the feed is (a takedown written while YouTube
+   is not answering renews only "updated"). Files from before 16 Dec 2026 have no "built". */
 function parseFeed(j) {
   if (!j || typeof j !== "object" || j.v !== 1 || !Array.isArray(j.sources) || !Array.isArray(j.items)) return null;
   if (j.sources.length > 400 || j.items.length > 4000) return null;
@@ -2296,12 +2299,13 @@ function parseFeed(j) {
                  tiers: src.tiers, feed: true, src: src.key, added: Number(it[5]) || 0 });
   }
   const gone = Array.isArray(j.gone) ? j.gone.filter(okId).slice(-3000) : [];
-  return { updated: typeof j.updated === "string" ? j.updated.slice(0, 30) : "", sources: sources.filter(Boolean), items, gone };
+  return { updated: typeof j.updated === "string" ? j.updated.slice(0, 30) : "", built: typeof j.built === "string" ? j.built.slice(0, 30) : "",
+           sources: sources.filter(Boolean), items, gone };
 }
 try {
   const kept = JSON.parse(localStorage.getItem(FEED_KEY) || "null");
   const f = kept && parseFeed(kept.data);
-  if (f) { f.at = Number(kept.at) || 0; dailyFeed = f; }
+  if (f) dailyFeed = f;
 } catch (e) {}
 
 /* Settings loader hardened for the long haul:
@@ -2460,7 +2464,7 @@ function saveCfg() {
     localStorage.setItem(LS_KEY, JSON.stringify(cfg));
     saveFailed = false;
   } catch (e) {
-    // storage full: first drop the copy of the daily feed (it is fetched again within hours)
+    // storage full: first drop the copy of the daily feed (the app reads the feed again at its next launch)
     try { localStorage.removeItem(FEED_KEY); localStorage.setItem(LS_KEY, JSON.stringify(cfg)); saveFailed = false; return; } catch (e1) {}
     // then shed the oldest watch-history and retry once so parental
     // settings are never silently dropped
@@ -5380,7 +5384,7 @@ async function autoRefreshFresh(force) {
       // when it has not arrived for days, and then only from channels the latest
       // vetted list still has (with its age groups) and the parent has not switched off.
       const off = f.rot || 0;
-      const feedFresh = dailyFeed.items.length && Date.now() - (Date.parse(dailyFeed.updated) || 0) < 3 * 86400000;
+      const feedFresh = dailyFeed.items.length && Date.now() - (Date.parse(dailyFeed.built || dailyFeed.updated) || 0) < 3 * 86400000;
       const vetted = new Map(dailyFeed.sources.map(s => [s.key, s]));
       const chans = feedFresh ? [] : CHANNEL_SOURCES
         .filter(s => !vetted.size || vetted.has(s.cid))
@@ -5456,10 +5460,13 @@ setTimeout(() => autoRefreshFresh(false), 6000);
 
 /* ---------------- loading the daily feed ---------------- */
 function feedUrl() {
-  // The app's own copy on its home host (and on a developer's machine). Every other copy of the app
-  // (the mirror, the single-file edition) reads the home host's feed, because that is the fresh one.
+  // Every copy of the app reads the home host's feed.json: that is the one the daily job renews and hand
+  // takedowns are applied to. On the live site this is the page's own file; a fork at its own github.io
+  // address, a mirror and the single-file edition fetch it from there (a fork's own feed.json would stay
+  // as it was on the day of the fork). Only a developer's machine reads the file next to the page.
+  // A fork with its own channel list and daily job points FEED_CANON at its own feed.json.
   const host = location.hostname;
-  return (!isFileProto && (/\.github\.io$/.test(host) || host === "localhost" || host === "127.0.0.1")) ? "feed.json" : FEED_CANON;
+  return (!isFileProto && (host === "localhost" || host === "127.0.0.1")) ? "feed.json" : FEED_CANON;
 }
 /* "New ones wait for my OK": instead of showing, the newest feed items for this family's age groups
    go into the approval list, 30 at a time; approving or rejecting some makes room for more. */
@@ -5492,32 +5499,40 @@ function feedArrived() {
       document.getElementById("grid").scrollTop < 40) renderHome();
   if (panel.style.display === "flex") renderFreshZone();
 }
-let feedLoading = false;
+/* New videos come once a day, but a video taken down by hand (.github/feed-block.json) leaves the
+   published feed within minutes and must leave this device soon after. So the feed is read again at
+   every launch and then every FEED_EVERY while the app is on screen. A read of an unchanged feed is a
+   conditional request: the server answers "not changed" and nothing is downloaded.
+   feedReadAt is when the server last answered, in this run of the app only: a reopened app reads at
+   once, and a read that did not reach the server is tried again at the next tick. (sw.js leaves
+   feed.json alone, so an answer can only come from the server.) */
+const FEED_EVERY = 15 * 60 * 1000;
+let feedLoading = false, feedReadAt = 0;
 async function loadFeed(force) {
   if (feedLoading || !cfg.fresh.on) return false;
-  if (!force && Date.now() - dailyFeed.at < 3 * 3600 * 1000) return false; // the feed changes once a day
+  if (!force && Date.now() - feedReadAt < FEED_EVERY) return false;
   feedLoading = true;
   try {
     const r = await fetch(feedUrl(), { cache: "no-cache" });
+    feedReadAt = Date.now(); // any answer counts, an error page too: a server in trouble is not asked every minute
     if (!r.ok) return false;
     const text = await r.text();
     if (text.length > 2000000) return false;
     const data = JSON.parse(text);
     const f = parseFeed(data);
     if (!f || !f.items.length) return false;
-    const changed = f.updated !== dailyFeed.updated || f.items.length !== dailyFeed.items.length;
-    f.at = Date.now();
+    if (f.updated === dailyFeed.updated && f.items.length === dailyFeed.items.length) return false; // the file this device already has
     dailyFeed = f;
     feedLive = null;
-    try { localStorage.setItem(FEED_KEY, JSON.stringify({ at: f.at, data: data })); } catch (e) {} // a full store only costs the offline copy
-    if (changed) feedArrived();
-    return changed;
+    try { localStorage.setItem(FEED_KEY, JSON.stringify({ data: data })); } catch (e) {} // a full store only costs the offline copy
+    feedArrived();
+    return true;
   } catch (e) { return false; }
   finally { feedLoading = false; }
 }
 queueFeedForApproval(); // approval mode: top the list up from the copy kept on the device
-setTimeout(() => loadFeed(false), 2500);
-setInterval(() => loadFeed(false), 3 * 3600 * 1000);
+setTimeout(() => loadFeed(false), 2500); // after the first screen is up: a launch never waits for the feed
+setInterval(() => { if (!document.hidden) loadFeed(false); }, 60 * 1000); // loadFeed itself knows when a read is due
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadFeed(false); });
 
 /* Weekly Watch Report — rendered from data the app already collects */
@@ -5687,7 +5702,8 @@ function renderFreshZone() {
   document.getElementById("ppFreshApprove").checked = !!cfg.fresh.requireApproval;
   const st = document.getElementById("ppFreshStatus");
   let when = "";
-  try { when = dailyFeed.updated ? new Date(dailyFeed.updated).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""; } catch (e) {}
+  const built = dailyFeed.built || dailyFeed.updated; // the day of the last full build, not of a takedown written since
+  try { when = built ? new Date(built).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""; } catch (e) {}
   if (!cfg.fresh.on) st.textContent = "The daily feed is off: children see the hand-picked catalog and what you added yourself.";
   else if (!dailyFeed.items.length) st.textContent = "Waiting for the daily feed. It arrives the next time the app is online.";
   else if (cfg.fresh.requireApproval) st.textContent = "Daily feed updated " + when + ". New items wait below for your OK, 30 at a time.";
@@ -6900,7 +6916,7 @@ window.addEventListener("storage", (e) => {
   if (e.key === FEED_KEY && e.newValue) { // another open copy fetched a newer daily feed
     try {
       const kept = JSON.parse(e.newValue), f = kept && parseFeed(kept.data);
-      if (f && f.updated !== dailyFeed.updated) { f.at = Number(kept.at) || Date.now(); dailyFeed = f; feedLive = null; }
+      if (f && f.updated !== dailyFeed.updated) { dailyFeed = f; feedLive = null; }
     } catch (err) {}
     return;
   }

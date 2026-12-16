@@ -14,6 +14,8 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // the copy of the feed that earlier versions kept here is never used again
+      .then(() => caches.open(CACHE)).then((c) => c.delete("./feed.json", { ignoreSearch: true })).catch(() => {})
       .then(() => self.clients.claim())
   );
 });
@@ -34,6 +36,11 @@ self.addEventListener("fetch", (e) => {
   }
 
   if (url.origin !== location.origin) return; // never touch YouTube/API traffic
+
+  // The daily feed is left to the app: it keeps its own copy for offline use, and it must be able to
+  // tell a read that reached the server from one that did not. A copy answered from here passed for a
+  // fresh read and held a takedown back for hours, so feed.json is neither answered nor kept here.
+  if (url.pathname.endsWith("/feed.json")) return;
 
   // A launch must see a new deploy at once, so the page is revalidated with the server instead of
   // trusting the browser's HTTP cache (hosts send max-age). The request is built once and fetched
