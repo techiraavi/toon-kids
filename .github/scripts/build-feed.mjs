@@ -36,7 +36,7 @@ const RECHECK_DAYS = 6;                 // every kept item is re-checked for ava
 const MIN_SOURCES_OK = 0.6;             // below this share of channels answering, the run is abandoned
 const MAX_GONE = 2000;                  // ids taken out that the app is told about
 const TIERS = ['little', 'big', 'super'];
-const CATS = ['cartoon', 'play', 'song', 'learn', 'quiz', 'telugu', 'hindi', 'story', 'move', 'craft', 'calm'];
+const CATS = ['cartoon', 'play', 'song', 'learn', 'quiz', 'telugu', 'hindi', 'world', 'story', 'move', 'craft', 'calm']; // world = any other language
 const UA = 'Mozilla/5.0 (compatible; ToonKidsFeed/1.0; +https://github.com/techiraavi/toon-kids)';
 
 // Titles that are never content for children, whatever the channel.

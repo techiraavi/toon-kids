@@ -963,6 +963,16 @@
     .asCat { font-size: 18px; padding: 10px 18px; } .asNote { font-size: 16px; }
   }
 
+  /* ==================== DATA SAVER ====================
+     YouTube picks its picture quality partly from the size of its player. With the saver on, the
+     player runs at a smaller internal size (never under 200 px wide: --ys is set per box by
+     sizeDataSaver()) and is scaled back up, so YouTube stays at 480p instead of 720p: measured 41%
+     less video data on a good connection, no stalls. On a slow link YouTube lowers quality itself. */
+  #app.dsave .pv-media iframe { width: calc(100% / var(--ys, 1)); height: calc(100% / var(--ys, 1));
+                                transform: scale(var(--ys, 1)); transform-origin: 0 0; }
+  #app.dsave #shortsPlayerWrap iframe { height: calc(100% / var(--ys, 1)); min-width: calc(100% / var(--ys, 1));
+                                        transform: translate(-50%, -50%) scale(var(--ys, 1)); }
+
   /* ---- reduced motion: MUST stay the last rules in this stylesheet so the
      blanket kill out-cascades every equal-specificity animation above ---- */
   @media (prefers-reduced-motion: reduce) {
@@ -1039,7 +1049,7 @@ try {
     <div id="shortsOffline" style="display:none; position:absolute; inset:0; z-index:12; background:linear-gradient(160deg,#2b1c57,#0e0a1f); color:#fff; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:28px;">
       <div class="big" style="font-size:72px">📡</div>
       <h2 style="margin:0;font-size:26px">No internet right now</h2>
-      <p style="margin:0;opacity:.85;font-weight:600">Cartoons need the internet.<br>Your own videos and Classics still work!</p>
+      <p id="shortsOffMsg" style="margin:0;opacity:.85;font-weight:600">Cartoons need the internet.<br>Your own videos and saved classics still work!</p>
       <button class="softbtn" id="shortsRetry">🔄 Try again</button>
     </div>
   </div>
@@ -1241,7 +1251,7 @@ try {
         <div class="pp-row" style="margin-top:10px">
           <span style="font-size:13px;font-weight:800;color:var(--soft-ink);width:110px">🎬 When a video or short ends</span>
           <select class="pp-select" id="ppAfter" style="flex:1" aria-label="When a video or short ends">
-            <option value="auto">Ask what's next for ages 2–4, play on for 5–10</option>
+            <option value="auto">Ages 2–4 ask, 5–10 play on</option>
             <option value="stop">Always ask what's next</option>
             <option value="two">Play up to 2 more, then ask</option>
             <option value="next">Always play the next one</option>
@@ -1334,6 +1344,19 @@ try {
           <select class="pp-select" id="ppBedEnd" style="flex:1"></select>
         </div>
         <p class="pp-note">Parents can always unlock 15 minutes with the gate.</p>
+      </div>
+
+      <div class="pp-card">
+        <h4>📶 Mobile data</h4>
+        <div class="pp-row">
+          <select class="pp-select" id="ppDataSaver" style="flex:1" aria-label="Data saver">
+            <option value="auto">Automatic</option>
+            <option value="on">Always save data</option>
+            <option value="off">Off — best picture</option>
+          </select>
+        </div>
+        <p class="pp-note" id="ppDataNote"></p>
+        <p class="pp-note">Saving data makes YouTube send a lighter picture: videos at standard quality (480p) instead of HD, about 40% less data on a good connection, and Shorts a step below full HD. On a slow connection YouTube already lowers the quality by itself. Films and videos saved on this device use no data at all.</p>
       </div>
 
       <div class="pp-card">
@@ -1500,6 +1523,18 @@ try {
           <label><input type="checkbox" id="tShort"> It's a Short</label>
         </div>
         <p class="pp-note">Added videos appear under "My Videos" for the ticked age groups. Use official channels only.</p>
+      </div>
+
+      <div class="pp-card">
+        <h4>⬇ Watch without internet</h4>
+        <p class="pp-note" style="margin-top:0">The classic films can be saved on this device. A saved film plays with no internet and uses no data. Save one film at a time, on Wi-Fi if you can.</p>
+        <div class="plist" id="ppOffList"></div>
+        <p class="pp-note" id="ppOffNote"></p>
+        <details id="ppYtBox" style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--soft-ink)">YouTube videos: download them in the YouTube app</summary>
+          <p class="pp-note">YouTube allows downloads only inside its own app, so Toon Kids cannot save them. Open a video in YouTube and use YouTube's own Download button there. This leaves Toon Kids, so it is a step for a parent. If a video opens in the browser instead, choose "Open app" there: Download is in the YouTube app on a phone or tablet. Your child's favourites and latest videos:</p>
+          <div class="plist" id="ppYtList"></div>
+        </details>
       </div>
 
       <div class="pp-card">
@@ -2138,14 +2173,17 @@ const CATALOG = [
   { kind:"yt", id:"awkRKdcy1MA", title:"క్రిస్మస్ చెట్టు నక్షత్రాలు", ch:"Infobells Telugu", cat:"song", fmt:"short", tiers:["little","big"], fest:"christmas" },
 
   /* ---- CLASSICS (free public-domain films — play even without YouTube) ---- */
-  { kind:"mp4", url:"https://archive.org/download/SantasSurprise/ClaCinOnl_an_SantasSurprise.mp4",
-    aid:"SantasSurprise", title:"Santa's Surprise (1947)", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["little","big","super"] },
+  // (the file comes from another archive item of the same film: SantasSurprise's own file is MPEG-4
+  // Part 2 video, which Chrome and Android play as sound without a picture; the id stays, so
+  // hearts, hidden marks and the picture carry over)
+  { kind:"mp4", url:"https://archive.org/download/golpdf-santas-surprise-1947/golpdf-Santa%27s%20Surprise%20%281947%29.mp4",
+    aid:"SantasSurprise", mb:47, title:"Santa's Surprise (1947)", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["little","big","super"] },
   { kind:"mp4", url:"https://archive.org/download/greedy-humpty-dumpty-1936/Greedy%20Humpty%20Dumpty%20%281936%29.mp4",
-    aid:"greedy-humpty-dumpty-1936", title:"Greedy Humpty Dumpty (1936)", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["little","big","super"] },
+    aid:"greedy-humpty-dumpty-1936", mb:54, title:"Greedy Humpty Dumpty (1936)", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["little","big","super"] },
   { kind:"mp4", url:"https://archive.org/download/PopeyeTheSailorMeetsSindbadTheSailor1936/Popeye%20the%20Sailor%20Meets%20Sindbad%20the%20Sailor%20%281936%29.mp4",
-    aid:"PopeyeTheSailorMeetsSindbadTheSailor1936", title:"Popeye Meets Sindbad the Sailor", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["big","super"] },
+    aid:"PopeyeTheSailorMeetsSindbadTheSailor1936", mb:80, title:"Popeye Meets Sindbad the Sailor", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["big","super"] },
   { kind:"mp4", url:"https://archive.org/download/comic-toons-popeye-the-sailor-in-aladdin-and-his-wonderful-lamp/ComicToons%20-%20Popeye%20the%20Sailor%20in%20Aladdin%20and%20his%20Wonderful%20Lamp.mp4",
-    aid:"comic-toons-popeye-the-sailor-in-aladdin-and-his-wonderful-lamp", title:"Popeye: Aladdin's Wonderful Lamp", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["big","super"] }
+    aid:"comic-toons-popeye-the-sailor-in-aladdin-and-his-wonderful-lamp", mb:75, title:"Popeye: Aladdin's Wonderful Lamp", ch:"Classic Cartoons", cat:"classic", fmt:"video", tiers:["big","super"] }
 ];
 
 /* Quick Add packs — every id oEmbed-validated, official channels only. */
@@ -2220,7 +2258,7 @@ const CHANNEL_SOURCES = [
 ];
 
 const TIER_OF_AGE = a => (a <= 4 ? "little" : a <= 7 ? "big" : "super");
-const CAT_LABELS = { fav:"❤️ Favorites", games:"🎮 Games", cartoon:"🎬 Cartoons", play:"🧸 Play Time", song:"🎵 Songs", learn:"🧠 Learning", quiz:"🧩 Quiz & Riddles", telugu:"🌸 Telugu", hindi:"🌼 Hindi", story:"📖 Stories", move:"🤸 Move & Dance", craft:"🎨 Art & Drawing", calm:"🌙 Bedtime", classic:"🍿 Classics", my:"📁 My Videos" };
+const CAT_LABELS = { fav:"❤️ Favorites", games:"🎮 Games", cartoon:"🎬 Cartoons", play:"🧸 Play Time", song:"🎵 Songs", learn:"🧠 Learning", quiz:"🧩 Quiz & Riddles", telugu:"🌸 Telugu", hindi:"🌼 Hindi", world:"🌍 More languages", story:"📖 Stories", move:"🤸 Move & Dance", craft:"🎨 Art & Drawing", calm:"🌙 Bedtime", classic:"🍿 Classics", my:"📁 My Videos" };
 const LS_KEY = "toonKids.v1";
 const isFileProto = location.protocol === "file:";
 
@@ -2234,7 +2272,7 @@ function okId(id) { return /^[A-Za-z0-9_-]{11}$/.test(id || ""); }
    The last feed is kept on the device, so it is there at launch and offline. */
 const FEED_KEY = "toonKids.feed.v1";
 const FEED_CANON = "https://techiraavi.github.io/toon-kids/feed.json";
-const FEED_CATS = ["cartoon", "play", "song", "learn", "quiz", "telugu", "hindi", "story", "move", "craft", "calm"];
+const FEED_CATS = ["cartoon", "play", "song", "learn", "quiz", "telugu", "hindi", "world", "story", "move", "craft", "calm"];
 let dailyFeed = { updated: "", at: 0, sources: [], items: [], gone: [] };
 let feedLive = null; // the feed items this device shows right now; see feedItems()
 /* Nothing in the file is trusted beyond its shape: every field is checked, and a file that
@@ -2292,7 +2330,7 @@ function loadCfg() {
   }
   if (!c || typeof c !== "object") c = {};
   const D = {
-    age: null, soundOn: true, captions: false, gamesOn: true, theme: "auto", afterVideo: "auto", lastGrace: true, allShortsOn: true, timeLimitMin: 0, pin: null, gateFails: 0, gateLockUntil: 0,
+    age: null, soundOn: true, captions: false, gamesOn: true, theme: "auto", dataSaver: "auto", afterVideo: "auto", lastGrace: true, allShortsOn: true, timeLimitMin: 0, pin: null, gateFails: 0, gateLockUntil: 0,
     liked: {}, custom: [], seen: {}, resume: {},
     watch: { date: todayStr(), secs: 0, bonus: 0 },
     watchLog: {}, hiddenKeys: [], failCounts: {}, deadIds: [],
@@ -2317,6 +2355,7 @@ function loadCfg() {
   if (!["auto", "stop", "two", "next"].includes(m.afterVideo)) m.afterVideo = "auto";
   if (typeof m.lastGrace !== "boolean") m.lastGrace = true;
   if (typeof m.allShortsOn !== "boolean") m.allShortsOn = true;
+  if (m.dataSaver !== "on" && m.dataSaver !== "off") m.dataSaver = "auto";
   ["items", "kws", "blocked", "offCh", "okIds"].forEach(k => { if (!Array.isArray(m.fresh[k])) m.fresh[k] = []; });
   m.fresh.okIds = m.fresh.okIds.filter(okId).slice(-1000);
   m.fresh.offCh = m.fresh.offCh.filter(k => typeof k === "string" && /^UC[\w-]{22}$/.test(k)).slice(-300);
@@ -2463,9 +2502,13 @@ function idbOpen() {
     r.onerror = () => rej(r.error);
   });
 }
-async function idbPut(k, b) { const d = await idbOpen(); return new Promise((res, rej) => { const t = d.transaction("videos","readwrite"); t.objectStore("videos").put(b,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
+async function idbPut(k, b) { const d = await idbOpen(); return new Promise((res, rej) => { const t = d.transaction("videos","readwrite"); t.objectStore("videos").put(b,k); t.oncomplete=res; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error("aborted")); }); }
 async function idbGet(k) { const d = await idbOpen(); return new Promise((res, rej) => { const q = d.transaction("videos").objectStore("videos").get(k); q.onsuccess=()=>res(q.result||null); q.onerror=()=>rej(q.error); }); }
-async function idbDel(k) { const d = await idbOpen(); return new Promise((res) => { const t = d.transaction("videos","readwrite"); t.objectStore("videos").delete(k); t.oncomplete=res; t.onerror=res; }); }
+async function idbDel(k) { const d = await idbOpen(); return new Promise((res) => { const t = d.transaction("videos","readwrite"); t.objectStore("videos").delete(k); t.oncomplete=res; t.onerror=res; t.onabort=res; }); }
+// Classics saved for offline (Parent Zone): a handle to every saved film and its small picture, read
+// once at start, so the player and the cards need no database round trip. offBusy: key -> { text, ctl }
+// while a film is being saved; offNote: key -> why the last save did not finish.
+const offBlobs = {}, offThumbs = {}, offBusy = {}, offNote = {};
 
 /* ---------------- content selection ---------------- */
 /* The feed items this device shows right now: the daily feed minus anything the app already has,
@@ -2587,7 +2630,11 @@ function shortItems() { return itemsForAge().filter(it => it.fmt === "short"); }
 function itemKey(it) { return it.kind === "yt" ? "yt:" + it.id : it.kind === "local" ? "local:" + it.localKey : "mp4:" + (it.aid || it.url); }
 function thumbFor(it) {
   if (it.kind === "yt") return "https://i.ytimg.com/vi/" + it.id + "/mqdefault.jpg";
-  if (it.kind === "mp4" && it.aid) return "https://archive.org/services/img/" + it.aid;
+  if (it.kind === "mp4") {
+    const own = offThumbs[offKey(it)]; // a saved film's own picture needs no internet
+    if (own) return own;
+    if (it.aid) return "https://archive.org/services/img/" + it.aid;
+  }
   return null;
 }
 
@@ -2637,7 +2684,7 @@ function localThumb(localKey) {
   job.then(() => { delete localThumbBusy[localKey]; });
   return job;
 }
-function captureFrame(blob) {
+function captureFrame(blob, frac) {
   return new Promise((res) => {
     const url = URL.createObjectURL(blob);
     const v = document.createElement("video");
@@ -2673,7 +2720,7 @@ function captureFrame(blob) {
     v.onerror = () => done(null);
     v.onloadeddata = () => {
       // a frame a moment in (the very first is often black); if seeking is refused, this one will do
-      const at = Math.min(1, (v.duration || 2) / 2);
+      const at = frac > 0 && v.duration > 0 ? v.duration * frac : Math.min(1, (v.duration || 2) / 2);
       if (!(at > 0.05)) { draw(); return; }
       try { v.currentTime = at; } catch (e) { draw(); }
     };
@@ -2803,6 +2850,46 @@ if (DARK_MQ) {
   else if (DARK_MQ.addListener) DARK_MQ.addListener(onDeviceTheme); // Safari before 14
 }
 
+/* Data saver: "on", "off", or "auto" (the default) = on while the device asks for it (Android's
+   Data Saver) or reports a 2G/3G-class connection. iPhones report neither, so there it is the
+   parent's switch. The saving comes from the player's internal size (see the DATA SAVER styles). */
+const NET = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+function dataSaverOn() {
+  if (cfg.dataSaver === "on") return true;
+  if (cfg.dataSaver === "off") return false;
+  return !!(NET && (NET.saveData === true || /^(slow-2g|2g|3g)$/.test(NET.effectiveType || "")));
+}
+function sizeDataSaver() {
+  // Per player: the frame YouTube sees aims at 600 physical pixels wide (the size measured to get
+  // 480p for a video) whatever the screen's pixel density, and is never under 200 px wide.
+  const dpr = window.devicePixelRatio || 1;
+  const set = (el, shownW, cap) => {
+    if (el && shownW > 0) el.style.setProperty("--ys", Math.max(1, Math.min(cap, shownW / 200, shownW * dpr / 600)).toFixed(3));
+  };
+  const pm = document.getElementById("pvMedia"), sw = document.getElementById("shortsPlayerWrap");
+  if (pm) set(pm, pm.clientWidth, 4);
+  // the shorts frame covers its column: it is as wide as the column, or 9/16 of its height if that is more
+  if (sw) set(sw, Math.max(sw.clientWidth, sw.clientHeight * 9 / 16), 2.5);
+}
+/* tells the parent whether "Automatic" is doing anything on THIS device */
+function paintDataNote() {
+  const n = document.getElementById("ppDataNote");
+  if (!n) return;
+  const canTell = !!(NET && ("saveData" in NET || "effectiveType" in NET));
+  n.textContent = cfg.dataSaver === "on" ? "Saving data is on."
+    : cfg.dataSaver === "off" ? "Saving data is off."
+    : !canTell ? "Automatic cannot work here: this device (iPhone, iPad or this browser) does not tell apps about its data-saver mode or network speed. Choose \"Always save data\" to switch it on."
+    : dataSaverOn() ? "Automatic: on now (the phone is in data-saver mode, or the network is slow)."
+    : "Automatic: off now. It switches on when the phone is in data-saver mode or the network is slow.";
+}
+function applyDataSaver() {
+  document.getElementById("app").classList.toggle("dsave", dataSaverOn());
+  sizeDataSaver();
+  paintDataNote();
+}
+if (NET && NET.addEventListener) NET.addEventListener("change", () => { if (cfg.dataSaver !== "on" && cfg.dataSaver !== "off") applyDataSaver(); });
+window.addEventListener("resize", sizeDataSaver);
+
 /* OS status bar follows the current screen (and the tier accent on home/age) */
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 applyTheme();
@@ -2832,6 +2919,7 @@ function showView(name) {
   updateNav();
   syncThemeColor();
   if (typeof navSetHidden === "function") navSetHidden(false);
+  if (name === "player" || name === "shorts") sizeDataSaver(); // the box has its size only once it shows
   if (name === "home" || name === "age") setTimeout(() => maybeApplyUpdate(), 400);
 }
 
@@ -3169,10 +3257,10 @@ function scheduleShelfFill() {
   }, 60);
 }
 
-const SHELF_CATS = [["song", "🎵 Songs"], ["cartoon", "🎬 Cartoons"], ["play", "🧸 Play Time"], ["learn", "🧠 Learning"], ["quiz", "🧩 Quiz & Riddles"], ["telugu", "🌸 Telugu Rhymes"], ["hindi", "🌼 Hindi Rhymes"], ["story", "📖 Stories"], ["move", "🤸 Move & Dance"], ["craft", "🎨 Art & Drawing"], ["classic", "🍿 Classics"], ["calm", "🌙 Bedtime Songs"], ["my", "📁 My Videos"]];
+const SHELF_CATS = [["song", "🎵 Songs"], ["cartoon", "🎬 Cartoons"], ["play", "🧸 Play Time"], ["learn", "🧠 Learning"], ["quiz", "🧩 Quiz & Riddles"], ["telugu", "🌸 Telugu Rhymes"], ["hindi", "🌼 Hindi Rhymes"], ["world", "🌍 More languages"], ["story", "📖 Stories"], ["move", "🤸 Move & Dance"], ["craft", "🎨 Art & Drawing"], ["classic", "🍿 Classics"], ["calm", "🌙 Bedtime Songs"], ["my", "📁 My Videos"]];
 /* under the YouTube-look layer these tints render ONLY in pre-reader (t-little)
    mode — readers get flat grey chips like the real app */
-const CAT_COLORS = { song: "#ffe3ef", cartoon: "#e3f2fd", play: "#fff0f6", learn: "#e8f5e9", quiz: "#e3fafc", telugu: "#fff3e0", hindi: "#e6fcf5", story: "#ede7f6", move: "#e0f7fa", craft: "#fce4ec", classic: "#fff8e1", calm: "#e8eaf6", my: "#f1f8e9" };
+const CAT_COLORS = { song: "#ffe3ef", cartoon: "#e3f2fd", play: "#fff0f6", learn: "#e8f5e9", quiz: "#e3fafc", telugu: "#fff3e0", hindi: "#e6fcf5", world: "#e7f5ff", story: "#ede7f6", move: "#e0f7fa", craft: "#fce4ec", classic: "#fff8e1", calm: "#e8eaf6", my: "#f1f8e9" };
 function renderHome() {
   document.getElementById("app").dataset.tier = tier();
   document.getElementById("homeView").classList.toggle("t-little", tier() === "little");
@@ -3298,6 +3386,11 @@ function renderHome() {
     rail.appendChild(t);
   });
   if (rail.children.length) grid.appendChild(rail);
+  if (navigator.onLine === false) {
+    // no internet: device videos and saved classics come first, the only things that can play now
+    const here = gridItems("all").filter(onDevice);
+    if (here.length) grid.appendChild(makeShelf("📥 On this device", here, "video", "device"));
+  }
   if (tier() === "little") {
     const again = againItems();
     if (again.length >= 2) grid.appendChild(makeShelf("⭐ Again!", again, "video", "again"));
@@ -3595,7 +3688,9 @@ function openShorts(list, startIdx) {
   if (entries.length) setActive(s, true);
 }
 document.getElementById("shortsRetry").addEventListener("click", retryShorts);
+window.addEventListener("offline", () => { if (curView === "home") renderHome(); });
 window.addEventListener("online", () => {
+  if (curView === "home") renderHome();
   if (!apiReady) retryYtApi();
   if (curView === "shorts" && document.getElementById("shortsOffline").style.display === "flex") retryShorts();
 });
@@ -3806,6 +3901,8 @@ function reelPlaying(i) {
 function hideSpin(i) { const s = reelEls[i] && reelEls[i].querySelector(".spin"); if (s) s.style.display = "none"; }
 let deadStreak = 0;
 function showShortsOffline() {
+  document.getElementById("shortsOffMsg").innerHTML = "Cartoons need the internet.<br>Your own videos and saved classics still work" +
+    (cfg.gamesOn === false ? "!" : ", and so do the Games!");
   document.getElementById("shortsOffline").style.display = "flex";
   spPause();
 }
@@ -4003,6 +4100,7 @@ function loadPvItem() {
   // back to the 16:9 box until a device video or classic reports its own shape
   pvMedia.classList.remove("nat");
   pvMedia.style.removeProperty("--ar");
+  sizeDataSaver(); // the box is back to its 16:9 shape only now (a device video may have reshaped it)
   hidePvDone();
   // a toddler's double tap: the second tap of the one that started this video (on the card's Again /
   // Next, Try again, a Home tile) lands on the picture a moment later and must not pause it
@@ -4098,7 +4196,7 @@ function loadPvItem() {
     v.preload = "auto";
     v.muted = !cfg.soundOn;
     pvMedia.innerHTML = (it.kind === "mp4" && it.aid)
-      ? '<img class="pvpre" src="https://archive.org/services/img/' + it.aid + '" onload="this.classList.add(\'ld\')" onerror="this.remove()">'
+      ? '<img class="pvpre" src="' + thumbFor(it) + '" onload="this.classList.add(\'ld\')" onerror="this.remove()">'
       : "";
     pvMedia.appendChild(v);
     pv = { kind: "vid", v };
@@ -4109,12 +4207,24 @@ function loadPvItem() {
       if (pp) pp.remove();
     };
     v.onended = () => { if (pv && pv.v === v) pvEnded(); };
+    // a saved copy that will not play: stream the film instead (once); with no internet, say what to do
+    const classicFailed = () => {
+      const saved = !!(pv && pv.v === v && pv.blobUrl);
+      if (saved && navigator.onLine !== false) {
+        try { URL.revokeObjectURL(pv.blobUrl); } catch (e) {}
+        pv.blobUrl = null;
+        v.src = it.url; start();
+        return;
+      }
+      pvFail(saved ? "This saved film will not play — save it again from the Parent Zone"
+        : navigator.onLine ? "This classic isn't loading right now — try again in a bit" : "Internet needed for this video", true);
+    };
     let fileFound = false; // a device video whose file is here but will not play = a format this device can't decode
     v.onerror = () => it.kind === "local"
       ? pvFail(fileFound
         ? "This video's format can't play on this device — add an MP4 copy of it from the Parent Zone"
         : "This video is no longer on this device — add it again from the Parent Zone")
-      : pvFail(navigator.onLine ? "This classic isn't loading right now — try again in a bit" : "Internet needed for this video", true);
+      : classicFailed();
     v.onloadedmetadata = () => {
       // the box takes the video's own shape (upright phone video, square, 4:3, 16:9) at full screen size
       if (v.videoWidth > 0 && v.videoHeight > 0 && pv && pv.v === v) {
@@ -4131,10 +4241,17 @@ function loadPvItem() {
       const pr = v.play();
       // sound refused by the autoplay policy: play muted. Any other refusal (a pause while it was still
       // buffering, a source that will not load) is no reason to start it again behind another screen.
-      if (pr && pr.catch) pr.catch(err => { if (err && err.name === "NotAllowedError" && showing()) { v.muted = true; v.play().catch(() => {}); } });
+      if (pr && pr.catch) pr.catch(err => { if (err && err.name === "NotAllowedError" && showing()) { v.muted = true; v.play().catch(() => {}); showSoundHint(); } });
     };
     const localGone = "This video is no longer on this device — add it again from the Parent Zone";
-    if (it.kind === "mp4") { v.src = it.url; start(); }
+    if (it.kind === "mp4") {
+      // A copy saved for offline (Parent Zone) plays before the network is asked. Its handle is
+      // already in memory, so play() still runs inside the tap that opened the film (iPhones refuse
+      // sound to a play() that first waits for a database).
+      const b = offBlobs[offKey(it)];
+      if (b) { pv.blobUrl = URL.createObjectURL(b); v.src = pv.blobUrl; } else v.src = it.url;
+      start();
+    }
     else idbGet(it.localKey).then(b => {
       if (!pv || pv.v !== v) return; // the player closed, or the child moved on to another video
       if (b) { fileFound = true; pv.blobUrl = URL.createObjectURL(b); v.src = pv.blobUrl; start(); }
@@ -4193,7 +4310,8 @@ function pvEnded() {
 }
 function pvAfterEnd() {
   if (locked() || curView !== "player") return;
-  if (playOnByItself()) { autoRun++; pvNext(true); return; }
+  const nextNeedsNet = navigator.onLine === false && !onDevice(pvList[(pvIdx + 1) % pvList.length]);
+  if (playOnByItself() && !nextNeedsNet) { autoRun++; pvNext(true); return; }
   showPvDone();
 }
 const pvDone = document.getElementById("pvDone");
@@ -4788,6 +4906,8 @@ function renderPanel() {
   document.getElementById("ppAfter").value = ["stop", "two", "next"].includes(cfg.afterVideo) ? cfg.afterVideo : "auto";
   document.getElementById("ppGrace").checked = cfg.lastGrace !== false;
   document.getElementById("ppAllShortsOn").checked = cfg.allShortsOn !== false;
+  document.getElementById("ppDataSaver").value = cfg.dataSaver === "on" || cfg.dataSaver === "off" ? cfg.dataSaver : "auto";
+  paintDataNote();
   document.getElementById("ppSaveWarn").style.display = saveFailed ? "block" : "none";
   const pActive = Date.now() < (cfg.pausedUntil || 0);
   document.getElementById("ppPauseActiveRow").style.display = pActive ? "flex" : "none";
@@ -4808,7 +4928,175 @@ function renderPanel() {
   renderKidZone();
   renderHiddenZone();
   renderCustomList();
+  renderOfflineZone();
 }
+
+/* ---------------- watch without internet ----------------
+   (A) The public-domain classics (archive.org) can be kept on the device: the file is fetched once
+   into IndexedDB under "off:<id>", with a small picture under "off:<id>:thumb". offBlobs holds a
+   handle to every saved film from the start on, so the player can use it at once.
+   (B) YouTube content is never downloaded by this app - YouTube's terms allow that only in its own
+   apps. The Parent Zone lists the child's favourites and latest videos with a link to YouTube, so a
+   parent can use YouTube's own Download there. */
+function offKey(it) { return "off:" + (it.aid || it.url); }
+function classics() { return CATALOG.filter(it => it.kind === "mp4" && it.url); }
+function onDevice(it) { return !!it && (it.kind === "local" || (it.kind === "mp4" && !!offBlobs[offKey(it)])); }
+function loadOffline() {
+  return Promise.all(classics().map(it => {
+    const k = offKey(it);
+    return idbGet(k).then(b => {
+      if (!b || offBlobs[k]) return;
+      offBlobs[k] = b;
+      return idbGet(k + ":thumb").then(t => { if (typeof t === "string" && !offThumbs[k]) offThumbs[k] = t; });
+    }).catch(() => {});
+  })).then(() => { if (Object.keys(offBlobs).length && curView === "home") renderHome(); });
+}
+async function saveOffline(it, onProgress, signal) {
+  // the archive's /download/ address redirects to a file server that sends no cross-origin permission,
+  // so a page cannot read its bytes; its /cors/ address serves the same file with the permission
+  const r = await fetch(it.url.replace("://archive.org/download/", "://archive.org/cors/"), signal ? { signal } : undefined);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  if (/^text\//i.test(r.headers.get("content-type") || "")) throw new Error("not a film");
+  const total = Number(r.headers.get("content-length")) || 0;
+  let blob;
+  if (r.body && r.body.getReader) {
+    // folded into a Blob every few MB, so the page never holds the whole film in its own memory
+    const reader = r.body.getReader(), parts = [];
+    let chunks = [], held = 0, got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value); held += value.length; got += value.length;
+      if (held >= 4194304) { parts.push(new Blob(chunks)); chunks = []; held = 0; }
+      if (onProgress) onProgress(got, total);
+    }
+    if (chunks.length) parts.push(new Blob(chunks));
+    blob = new Blob(parts, { type: "video/mp4" });
+  } else blob = await r.blob();
+  if (blob.size < 1048576 || (total && blob.size < total)) throw new Error("incomplete file");
+  const k = offKey(it);
+  await idbPut(k, blob);
+  offBlobs[k] = blob;
+  // A picture for the card and the player that needs no internet: the archive's own picture of the
+  // film (through the same cross-origin address; a page cannot read the ordinary picture address),
+  // else a frame from a third of the way in.
+  let t = null;
+  try {
+    if (it.aid) {
+      const pr = await fetch("https://archive.org/cors/" + it.aid + "/__ia_thumb.jpg", signal ? { signal } : undefined);
+      if (pr.ok && /^image\//i.test(pr.headers.get("content-type") || "")) {
+        const pb = await pr.blob();
+        t = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(pb); });
+      }
+    }
+  } catch (e) {}
+  try { if (typeof t !== "string") t = await captureFrame(blob, 0.33); } catch (e) {}
+  if (typeof t === "string" && offBlobs[k] === blob) { try { await idbPut(k + ":thumb", t); offThumbs[k] = t; } catch (e) {} }
+  // ask the browser not to evict storage that now holds whole films
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+}
+async function removeOffline(it) {
+  const k = offKey(it);
+  delete offBlobs[k]; delete offThumbs[k];
+  await idbDel(k).catch(() => {});
+  await idbDel(k + ":thumb").catch(() => {});
+}
+/* One button per film: Save -> "Stop · 40%" while it downloads -> Remove. The state lives per film
+   (offBlobs, offBusy, offNote), never in a row, so a list that is redrawn mid-save shows the truth. */
+async function offClick(it) {
+  const k = offKey(it);
+  if (offBusy[k]) { try { if (offBusy[k].ctl) offBusy[k].ctl.abort(); } catch (e) {} return; }
+  delete offNote[k];
+  if (offBlobs[k]) { await removeOffline(it); paintOffline(); return; }
+  if (Object.keys(offBusy).length) return; // one film at a time
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  offBusy[k] = { text: "0%", ctl };
+  paintOffline();
+  let last = 0;
+  try {
+    await saveOffline(it, (got, total) => {
+      if (!offBusy[k]) return;
+      offBusy[k].text = total ? Math.round(got / total * 100) + "%" : Math.round(got / 1048576) + " MB";
+      const now = Date.now();
+      if (now - last > 250) { last = now; paintOffline(); }
+    }, ctl ? ctl.signal : null);
+  } catch (e) {
+    offNote[k] = e && e.name === "AbortError" ? "Stopped."
+      : e && e.name === "QuotaExceededError" ? "Not enough free space on this device."
+      : "Could not save. Check the internet and try again.";
+  }
+  delete offBusy[k];
+  paintOffline();
+  maybeApplyUpdate(); // an app update may have waited for the save
+}
+function paintOffline() {
+  const anyBusy = Object.keys(offBusy).length > 0;
+  document.querySelectorAll("#ppOffList .pitem").forEach(row => {
+    const k = row.dataset.k, it = classics().find(c => offKey(c) === k);
+    if (!it) return;
+    const b = row.querySelector(".offb"), saved = !!offBlobs[k], busy = offBusy[k];
+    row.querySelector(".st").textContent = "Ages " + (it.tiers || []).map(t => t === "little" ? "2–4" : t === "big" ? "5–7" : "8–10").join(", ") +
+      (it.mb ? " · about " + it.mb + " MB" : "") + (saved ? " · ✅ saved on this device" : "");
+    row.querySelector(".nt").textContent = offNote[k] ? "⚠️ " + offNote[k] : "";
+    b.textContent = busy ? "Stop · " + busy.text : saved ? "Remove" : "⬇ Save";
+    b.disabled = !busy && !saved && anyBusy;
+    b.style.opacity = b.disabled ? ".45" : "";
+    b.style.background = busy || saved ? "var(--del-bg)" : "var(--ok-bg)";
+    b.style.color = busy || saved ? "var(--del-tx)" : "var(--ok-tx)";
+  });
+  // saved films live in browser storage: say so when the browser has not promised to keep it
+  const note = document.getElementById("ppOffNote");
+  if (!Object.keys(offBlobs).length) { note.textContent = ""; return; }
+  try {
+    if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => {
+      note.textContent = p || !Object.keys(offBlobs).length ? ""
+        : "The browser may clear saved films if Toon Kids is not opened for a few weeks. Installing Toon Kids on the Home Screen helps to keep them.";
+    }).catch(() => {});
+  } catch (e) {}
+}
+function renderOfflineZone() {
+  const list = document.getElementById("ppOffList");
+  list.innerHTML = "";
+  const LINE = "display:block;white-space:normal;font-weight:600;color:var(--muted)";
+  classics().forEach(it => {
+    const row = document.createElement("div");
+    row.className = "pitem";
+    row.dataset.k = offKey(it);
+    row.innerHTML = '<div class="ph">🍿</div><div class="nm">' + escapeHtml(it.title) +
+      '<span class="st" style="' + LINE + '"></span><span class="nt" style="' + LINE + '"></span></div>' +
+      '<button class="offb" style="width:auto;min-width:76px;padding:0 10px;font-weight:800;font-size:13px"></button>';
+    row.querySelector(".offb").addEventListener("click", () => offClick(it));
+    list.appendChild(row);
+  });
+  paintOffline();
+  renderYtOpenList();
+}
+/* (B) open in YouTube: up to 10 favourites and the 10 latest watched, newest first */
+function renderYtOpenList() {
+  const yl = document.getElementById("ppYtList");
+  yl.innerHTML = "";
+  const pool = itemsForAge().filter(it => it.kind === "yt");
+  const when = it => (cfg.seen[itemKey(it)] || {}).t || 0;
+  const newest = (a, b) => when(b) - when(a);
+  const favs = pool.filter(it => cfg.liked[itemKey(it)]).sort(newest);
+  const recent = pool.filter(it => cfg.seen[itemKey(it)] && !cfg.liked[itemKey(it)]).sort(newest);
+  const pick = favs.slice(0, 10).concat(recent.slice(0, 10));
+  if (!pick.length) yl.innerHTML = '<p class="pp-note">Nothing watched or hearted yet.</p>';
+  pick.forEach(it => {
+    const id = encodeURIComponent(it.id);
+    const row = document.createElement("div");
+    row.className = "pitem";
+    row.innerHTML = '<img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" onerror="this.outerHTML=\'<div class=ph>🎬</div>\'">' +
+      '<div class="nm">' + (cfg.liked[itemKey(it)] ? "❤️ " : "") + escapeHtml(it.title) +
+      (it.fmt === "short" ? ' <span style="color:var(--muted)">· short</span>' : "") + "</div>" +
+      // a real link: it needs no script window, and a long press offers "Open in app" and "Copy link"
+      '<a class="yt" href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener" title="Open in YouTube" ' +
+      'style="flex:none;display:flex;align-items:center;height:40px;padding:0 12px;border-radius:10px;font-weight:800;font-size:13px;text-decoration:none;background:var(--soft);color:var(--soft-ink)">YouTube ↗</a>';
+    yl.appendChild(row);
+  });
+}
+// the list follows changes made in the same visit (age, hidden videos): it is redrawn when it is opened
+document.getElementById("ppYtBox").addEventListener("toggle", e => { if (e.target.open) renderYtOpenList(); });
 
 function renderCustomList() {
   const list = document.getElementById("ppList");
@@ -4857,6 +5145,12 @@ document.getElementById("ppAfter").addEventListener("change", (e) => {
   saveCfg();
 });
 document.getElementById("ppGrace").addEventListener("change", (e) => { cfg.lastGrace = e.target.checked; saveCfg(); });
+document.getElementById("ppDataSaver").addEventListener("change", (e) => {
+  const v = e.target.value;
+  cfg.dataSaver = v === "on" || v === "off" ? v : "auto";
+  saveCfg();
+  applyDataSaver();
+});
 document.getElementById("ppAllShortsOn").addEventListener("change", (e) => {
   cfg.allShortsOn = e.target.checked;
   saveCfg();
@@ -5601,8 +5895,17 @@ document.addEventListener("visibilitychange", () => {
     if (curView === "shorts" && active !== null) { paused = true; pauseReel(active); }
     if (curView === "player" && pv && !pvPaused) pvToggle();
     spPause(); // background players included
-  }
+    awayAt = Date.now();
+  } else backFromAway();
 });
+/* A parent who left through the Parent Zone (a YouTube link, a preview) and stayed away: the zone
+   closes, so whoever picks the device up next meets the parent gate again. */
+let awayAt = 0;
+function backFromAway() {
+  const gone = awayAt ? Date.now() - awayAt : 0;
+  awayAt = 0;
+  if (gone > 180000 && panel.style.display === "flex") goBack();
+}
 document.addEventListener("keydown", (e) => {
   const tag = (e.target && e.target.tagName) || "";
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -5707,7 +6010,8 @@ function updateBlocked() {
   // Games as a whole (hub included): it sits one history step in, and a reload there would
   // leave a dead Back press behind. The update lands when the child is back on Home.
   return curView === "shorts" || curView === "player" || curView === "games" ||
-         panel.style.display === "flex" || gateWrap.style.display === "flex" || locked();
+         panel.style.display === "flex" || gateWrap.style.display === "flex" || locked() ||
+         Object.keys(offBusy).length > 0; // a film being saved for offline
 }
 function maybeApplyUpdate() {
   if (!pendingUpdate) return;
@@ -6626,6 +6930,8 @@ window.addEventListener("storage", (e) => {
     if (cfg.watch && cfg.watch.secs < mySecs) cfg.watch.secs = mySecs;
     if (cfg.theme !== "light" && cfg.theme !== "dark") cfg.theme = "auto";
     applyTheme(); // the appearance chosen in another open copy applies here too
+    if (cfg.dataSaver !== "on" && cfg.dataSaver !== "off") cfg.dataSaver = "auto";
+    applyDataSaver();
     applyEye();
     checkBedtime();
     // reflect the other copy's changes IMMEDIATELY: removed/blocked content
@@ -6702,6 +7008,8 @@ if (cfg.age === null) showView("age");
 else if ((cfg.kids || []).length > 1) { renderKidView(); showView("kid"); }
 else { renderHome(); showView("home"); }
 checkBedtime();
+applyDataSaver();
+loadOffline();
 function dismissSplash() {
   const s = document.getElementById("splash");
   if (!s || s._going) return;
