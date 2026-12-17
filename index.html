@@ -2298,7 +2298,8 @@ function parseFeed(j) {
     items.push({ kind: "yt", id: it[2], title, ch: src.ch, cat: src.cat, fmt: it[1] ? "short" : "video",
                  tiers: src.tiers, feed: true, src: src.key, added: Number(it[5]) || 0 });
   }
-  const gone = Array.isArray(j.gone) ? j.gone.filter(okId).slice(-3000) : [];
+  // "gone" never names a video the same file publishes: what is in the feed is shown
+  const gone = Array.isArray(j.gone) ? j.gone.filter(id => okId(id) && !seen.has(id)).slice(-3000) : [];
   return { updated: typeof j.updated === "string" ? j.updated.slice(0, 30) : "", built: typeof j.built === "string" ? j.built.slice(0, 30) : "",
            sources: sources.filter(Boolean), items, gone };
 }
@@ -2550,6 +2551,23 @@ function keptItems() {
   return out;
 }
 function allItems() { return CATALOG.concat(cfg.custom).concat(keptItems()).concat(feedItems()); }
+/* Taken down = named in feed.json "gone" and shown by nothing else on this device: the hand-picked
+   catalog and a link a parent added themselves do not answer to the feed's takedowns. The lists above
+   leave such a video out the next time they are made; takenDown() is for lists, cards and players
+   made BEFORE the takedown arrived (applyTakedowns, openShorts, openPlayer). */
+let goneMemo = null;
+function idTakenDown(id) {
+  if (!goneMemo || goneMemo.from !== dailyFeed.gone) goneMemo = { from: dailyFeed.gone, ids: new Set(dailyFeed.gone || []) };
+  return goneMemo.ids.has(id) && !CATALOG_IDS.has(id) && !cfg.custom.some(c => c.kind === "yt" && c.id === id);
+}
+function takenDown(it) { return !!it && it.kind === "yt" && idTakenDown(it.id); }
+/* A list made before a takedown, without the videos taken down since; the place asked for moves with
+   it (and lands on the next one when the video asked for is itself gone). */
+function withoutTakenDown(list, idx) {
+  if (!list.some(takenDown)) return [list, idx];
+  const keep = x => !takenDown(x);
+  return [list.filter(keep), idx > 0 ? list.slice(0, idx).filter(keep).length : idx];
+}
 /* A feed item rotates out after a week or two. One a child has hearted is copied into the
    device's own list first, so a favourite never silently disappears. */
 function keepFeedItem(it) {
@@ -3160,6 +3178,7 @@ let newbBudget = 0;
 function makeCard(it, ctxItems) {
   const card = document.createElement("button");
   card.className = "card";
+  if (it.kind === "yt") card.dataset.yt = it.id; // how applyTakedowns finds the card of a video
   const th = thumbFor(it);
   const rs = cfg.resume[itemKey(it)];
   const resStrip = rs && rs.d ? '<div class="resbt"><i class="resb" style="width:' + Math.min(100, Math.round(rs.t / rs.d * 100)) + '%"></i></div>' : "";
@@ -3214,6 +3233,7 @@ function makeShelf(title, items, kind, cat) {
     items.forEach(it => {
       const b = document.createElement("button");
       b.className = "sshort";
+      b.dataset.yt = it.id;
       b.setAttribute("aria-label", it.title);
       b.innerHTML =
         '<div class="sthumb"><span class="sph">🎬</span><img loading="lazy" src="https://i.ytimg.com/vi/' + it.id + '/oardefault.jpg" alt="" data-vid="' + it.id + '" data-alt="hqdefault,mqdefault,default" onload="thumbOk(this)" onerror="thumbErr(this)"></div>' +
@@ -3236,7 +3256,7 @@ function makeShelf(title, items, kind, cat) {
       sec._fillAll = () => {
         if (!rest.length) return;
         const f = document.createDocumentFragment();
-        rest.forEach(it => f.appendChild(makeCard(it, items)));
+        rest.forEach(it => { if (!takenDown(it)) f.appendChild(makeCard(it, items)); }); // a takedown may have arrived since the shelf was drawn
         rest = [];
         row.appendChild(f);
       };
@@ -3563,7 +3583,7 @@ function asMore() {
   const old = grid.querySelector(".asMore");
   if (old) old.remove();
   const end = Math.min(asList.length, asShown + AS_CHUNK);
-  for (let i = asShown; i < end; i++) grid.appendChild(asCard(asList[i], i));
+  for (let i = asShown; i < end; i++) if (!takenDown(asList[i])) grid.appendChild(asCard(asList[i], i)); // a takedown may have arrived since the list was made
   asShown = end;
   if (asShown >= asList.length) return;
   const s = document.createElement("div");
@@ -3578,6 +3598,7 @@ function asMore() {
 function asCard(it, i) {
   const b = document.createElement("button");
   b.className = "sshort";
+  b.dataset.yt = it.id;
   b.setAttribute("aria-label", it.title);
   b.innerHTML =
     '<div class="sthumb"><span class="sph">🎬</span><img loading="lazy" src="https://i.ytimg.com/vi/' + it.id + '/oardefault.jpg" alt="" data-vid="' + it.id + '" data-alt="hqdefault,mqdefault,default" onload="thumbOk(this)" onerror="thumbErr(this)"></div>' +
@@ -3676,7 +3697,8 @@ let sp = null, spReady = false, spVideoId = null;
 function openShorts(list, startIdx) {
   if (locked()) return;
   // 60 per visit is plenty — the freshness shuffle picks a different set next time
-  const src = list && list.length ? list : freshSort(shortItems(), false).slice(0, 60);
+  let src = list && list.length ? list : freshSort(shortItems(), false).slice(0, 60);
+  [src, startIdx] = withoutTakenDown(src, startIdx); // a card's own list may be older than a takedown
   entries = src.map(it => ({ ...it, dead: false }));
   deadStreak = 0;
   autoRun = 0; reelAutoMove = false;
@@ -3833,6 +3855,8 @@ function createShortsPlayer(videoId, cueOnly) {
           const want = active !== null && entries[active] && !entries[active].dead ? entries[active].id : null;
           if (want && want !== current) { spVideoId = want; try { sp.loadVideoById(want); } catch (e) {} spAutoplayFallback(); }
           else if (want && cueOnly) { try { sp.playVideo(); } catch (e) {} spAutoplayFallback(); }
+          // the reel it booted for was taken down meanwhile: its video must not start behind the "flew away" screen
+          else if (!cueOnly && active !== null && entries[active] && entries[active].gone) { try { sp.stopVideo(); } catch (e) {} }
           if (paused) spPause();
         },
         onStateChange: onSpState,
@@ -3893,7 +3917,7 @@ function spPlay() { if (sp && spReady) { try { sp.playVideo(); } catch (e) {} } 
 function spPause() { if (sp && spReady) { try { sp.pauseVideo(); } catch (e) {} } }
 
 function playReel(i) {
-  if (i !== active || locked()) return;
+  if (i !== active || locked() || (entries[i] && entries[i].gone)) return; // a tap never restarts a short that was taken down
   if (!sp) { if (entries[i] && !entries[i].dead) createShortsPlayer(entries[i].id); return; }
   applyShortsSound();
   spPlay();
@@ -3934,6 +3958,46 @@ function reelError(i, icon, msg) {
     if (!locked()) setTimeout(() => { if (i === active && curView === "shorts") { reelAutoMove = true; nextReel(); } }, 1400);
   }
 }
+/* A short taken down while its reel is in the feed (applyTakedowns): its picture, title and heart go,
+   the reel says it flew away, and nothing can start it again. The one playing stops at once; the feed
+   then moves on by itself as it does after a broken short. Where it must not move by itself (the short
+   was paused, by the child or by the app; a lock screen is up; the short had ended and the app was
+   waiting for the child's choice) the reel gets the ⬆ button of the card at the end of a short. */
+function reelGone(i) {
+  const e = entries[i], el = reelEls[i];
+  e.dead = e.gone = true;
+  const waiting = !!el.querySelector(".reelDone");
+  [".pre", ".meta", ".btn-like", ".reelDone"].forEach(s => { const x = el.querySelector(s); if (x) x.remove(); });
+  hideSpin(i);
+  el.classList.remove("playing");
+  const oops = el.querySelector(".oops");
+  oops.querySelector(".oops-msg").textContent = "Oops, this one flew away!";
+  oops.style.display = "flex";
+  if (i !== active) return;
+  spFallbackSeq++; // a muted restart armed for this short (spAutoplayFallback) is off
+  try { if (sp && spReady) sp.stopVideo(); } catch (err) {}
+  if (!waiting && !paused && !locked()) setTimeout(() => { if (i === active && curView === "shorts") { reelAutoMove = true; nextReel(); } }, 1400);
+  else reelGoneNext(i);
+}
+/* the way on from a reel that flew away, when the feed does not move by itself: ⬆ under Ollie's words
+   (the "flew away" screen covers the tap layer, so without it only a swipe would lead on) */
+function reelGoneNext(i) {
+  const el = reelEls[i];
+  if (!el || el.querySelector(".reelDone") || !hasNextReel()) return;
+  const box = document.createElement("div");
+  box.className = "reelDone";
+  box.style.cssText = "position:static;transform:none;margin-top:14px";
+  box.innerHTML = '<button type="button" aria-label="Next short">⬆</button>';
+  const next = box.firstChild;
+  next.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (locked() || i !== active) return;
+    autoRun = 0; reelTapGuard = Date.now() + 450;
+    nextReel();
+  });
+  el.querySelector(".oops").appendChild(box);
+  setTimeout(() => { if (box.isConnected && !locked()) try { next.focus({ preventScroll: true }); } catch (err) {} }, 60);
+}
 function setActive(i, force) {
   if ((i === active && !force) || !entries[i]) return;
   hideReelDone();
@@ -3956,7 +4020,7 @@ function setActive(i, force) {
   const pbar = reelEls[i].querySelector(".progress i");
   if (pbar) { pbar.style.transition = "none"; pbar.style.width = "0%"; void pbar.offsetWidth; pbar.style.transition = ""; }
   if (entries[i].dead) {
-    deadStreak++;
+    if (!entries[i].gone) deadStreak++; // a takedown says nothing about the connection
     if (deadStreak >= 3) { if (curView === "shorts") showShortsOffline(); return; }
     if (!paused) setTimeout(() => { if (i === active && curView === "shorts") { reelAutoMove = true; nextReel(); } }, 900);
     return;
@@ -3989,6 +4053,8 @@ function shortAfterEnd() {
   if (locked() || curView !== "shorts" || active === null) return;
   const more = hasNextReel();
   if (more && playOnByItself()) { autoRun++; reelAutoMove = true; nextReel(); return; }
+  // a short taken down meanwhile (a blink break or a lock stood between its end and this step): never "watch it again"
+  if (entries[active] && entries[active].gone) { reelGoneNext(active); return; }
   showReelDone(active, more);
 }
 function showReelDone(i, more) {
@@ -4004,7 +4070,7 @@ function showReelDone(i, more) {
   const [again, next] = box.querySelectorAll("button");
   again.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (locked() || i !== active) return;
+    if (locked() || i !== active || (entries[i] && entries[i].gone)) return;
     autoRun = 0; box.remove(); reelTapGuard = Date.now() + 450;
     try { sp.seekTo(0, true); } catch (err) {}
     paused = false; playReel(active);
@@ -4083,7 +4149,9 @@ const pvMedia = document.getElementById("pvMedia");
 function openPlayer(list, idx) {
   if (locked()) return;
   autoRun = 0; // the child picked this one
-  pvList = list; pvIdx = idx;
+  [list, idx] = withoutTakenDown(list, idx); // a card's own list may be older than a takedown
+  if (!list.length) return;
+  pvList = list; pvIdx = idx < list.length ? idx : 0;
   const wasPlayer = curView === "player";
   showView("player");
   if (!wasPlayer) pushNav("player");
@@ -5491,7 +5559,50 @@ function queueFeedForApproval() {
   if (added) saveCfg();
   return added;
 }
+/* A takedown that arrives while the app is open does not wait for the next screen to be drawn:
+   whatever already shows or holds the video lets go of it now. Its cards leave Home and All Shorts,
+   lists already handed to the players lose it, and if it is the one playing it stops: a short turns
+   into "flew away" and the feed moves on; a video closes and the child is back on Home. Called
+   whenever a newer feed is taken in (feedArrived, and from another open copy of the app). */
+function applyTakedowns() {
+  if (!(dailyFeed.gone || []).length) return;
+  // the approval list: a video taken down no longer waits for a parent's OK
+  const f = cfg.fresh, had = f.items.length;
+  f.items = f.items.filter(it => !(it.pending && takenDown(it)));
+  if (f.items.length !== had) {
+    saveCfg();
+    if (panel.style.display === "flex") renderFreshZone(); // its rows remember their place in the list
+  }
+  // cards on Home (shelves, search, Favorites) and in All Shorts, also while another screen is in front
+  document.querySelectorAll("button[data-yt]").forEach(b => { if (idTakenDown(b.dataset.yt)) b.remove(); });
+  if (curView === "shorts") {
+    // reels not built yet simply leave the list (makeReel has not reached them); built ones keep their place
+    for (let i = entries.length - 1; i >= reelEls.length; i--) if (takenDown(entries[i])) entries.splice(i, 1);
+    for (let i = 0; i < reelEls.length; i++) if (!entries[i].gone && takenDown(entries[i])) reelGone(i);
+  } else if (sp && spReady && spVideoId && idTakenDown(spVideoId)) {
+    try { sp.stopVideo(); } catch (e) {} // the shorts player kept warm behind another screen
+  }
+  const cur = pvList[pvIdx];
+  if (takenDown(cur)) {
+    const showing = curView === "player";
+    teardownPlayer();
+    pvList = []; pvIdx = 0;
+    if (showing) {
+      hidePvDone();
+      document.getElementById("pvTitle").textContent = "";
+      // an open parent gate (Unlock on a rest or bedtime screen) would take the Back below for itself: close it first
+      if (gateWrap.style.display === "flex") { gateWrap.style.display = "none"; gateCb = null; }
+      kidHint("🦉 Oops, this one flew away!");
+      goBack();
+    }
+  } else if (pvList.some(takenDown)) {
+    pvList = pvList.filter(x => !takenDown(x));
+    pvIdx = pvList.indexOf(cur);
+    if (pvDone.classList.contains("on")) showPvDone(); // the card shows the next video's picture
+  }
+}
 function feedArrived() {
+  applyTakedowns();
   queueFeedForApproval();
   // show the new items at once only where that cannot disturb anyone: Home, at the top, nothing open
   if (curView === "home" && searchQ === null && curCat !== "fav" && !locked() &&
@@ -6916,7 +7027,7 @@ window.addEventListener("storage", (e) => {
   if (e.key === FEED_KEY && e.newValue) { // another open copy fetched a newer daily feed
     try {
       const kept = JSON.parse(e.newValue), f = kept && parseFeed(kept.data);
-      if (f && f.updated !== dailyFeed.updated) { dailyFeed = f; feedLive = null; }
+      if (f && f.updated !== dailyFeed.updated) { dailyFeed = f; feedLive = null; applyTakedowns(); }
     } catch (err) {}
     return;
   }
