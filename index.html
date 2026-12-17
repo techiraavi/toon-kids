@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <!-- "default" = the YouTube-app home behavior: system status bar with dark
      text, app starts right below it — no page pixels spent on a dark strip -->
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Toon Kids">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1e1450">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.google.com">
@@ -825,9 +825,9 @@
     .agePill { font-size: 17px; padding: 8px 14px; }
   }
 
-  /* status-bar-style is "default" now: iOS renders the system bar ABOVE the
-     app (dark text on white, like YouTube's home), so no dark strip and no
-     safe-area-top padding is spent inside the page */
+  /* status-bar-style is "black": iOS renders the system bar ABOVE the app, as with "default"
+     (no safe-area-top padding is spent inside the page), black with a white clock, which sits
+     well on the night sky. iOS reads the tag when the app is added to the Home Screen */
 
   /* yellow focus rings vanish on white chrome; blue for home, yellow stays on the dark bar */
   #homeView button:focus-visible, #bottomNav button:focus-visible { outline-color: var(--focus); }
@@ -972,6 +972,280 @@
                                 transform: scale(var(--ys, 1)); transform-origin: 0 0; }
   #app.dsave #shortsPlayerWrap iframe { height: calc(100% / var(--ys, 1)); min-width: calc(100% / var(--ys, 1));
                                         transform: translate(-50%, -50%) scale(var(--ys, 1)); }
+
+  /* ==================== THE FINISH: A NIGHT SKY ====================
+     One layer over the YouTube-app look above. The anatomy stays (shelves, picture + avatar + title,
+     five labelled tabs); the finish is a streaming app's. The child's screens (Home, All Shorts, the
+     Games list, the bottom bar) are a deep night sky in both themes - "light" is twilight, "dark" is
+     midnight - with the age tier's colour as the glow in the sky, under the pictures and on whatever
+     is selected. The Parent Zone and the dialogs follow the theme as before.
+     No blur filters and nothing that moves by itself: budget phones scroll these screens.
+     Only weights the font links load are used (Roboto 400/500/700, Baloo 500/700/800).
+     --navh is set here once more: the room the floating bar takes at the bottom (the lists and the
+     shorts overlays stand on it). Must stay before the reduced-motion rules. */
+  :root { --panel: #f6f3fd; --line: #e9e4f6; --navh: 76px;
+          --sky-top: #1e1450; --sky: linear-gradient(180deg, #1e1450 0%, #181043 42%, #100a2c 100%);
+          --sky-end: #100a2c; --sky-end0: rgba(16,10,44,0); --bar: linear-gradient(180deg, #382b86, #261c62);
+          --glow: rgba(157,76,224,.42); --halo: rgba(157,76,224,.8); --tintl: #dccbff;
+          /* a handful of stars: five still pictures, each repeated at a step of its own, so the eye
+             finds no rows in them. No cost while scrolling: they belong to the screen, not to the list */
+          --stars: radial-gradient(circle at 22px 34px, rgba(255,255,255,.85) 0, rgba(255,255,255,.85) .9px, transparent 1.7px) 0 0 / 253px 211px,
+                   radial-gradient(circle at 148px 82px, rgba(255,255,255,.6) 0, rgba(255,255,255,.6) .7px, transparent 1.4px) 0 0 / 317px 269px,
+                   radial-gradient(circle at 96px 168px, rgba(255,255,255,.5) 0, rgba(255,255,255,.5) .9px, transparent 1.7px) 0 0 / 191px 331px,
+                   radial-gradient(circle at 213px 139px, rgba(255,255,255,.7) 0, rgba(255,255,255,.7) .6px, transparent 1.3px) 0 0 / 373px 233px,
+                   radial-gradient(circle at 61px 121px, rgba(255,255,255,.4) 0, rgba(255,255,255,.4) .6px, transparent 1.3px) 0 0 / 283px 193px; }
+  :root[data-theme="dark"] { --panel: #0f0c1a; --surface: #1b1729; --ink: #f4f2fb; --muted: #a8a2c3; --line: #2c2644;
+          --row-bg: #151122; --row-line: #2c2644; --field-bg: #120f1f; --field-line: #3a3357;
+          --sky-top: #0c0919; --sky: linear-gradient(180deg, #0c0919 0%, #090712 45%, #06050c 100%);
+          --sky-end: #06050c; --sky-end0: rgba(6,5,12,0); --bar: linear-gradient(180deg, #221c3d, #17122b);
+          --glow: rgba(157,76,224,.26); --halo: rgba(157,76,224,.55); }
+  #app[data-tier="little"] { --glow: rgba(247,103,7,.36); --halo: rgba(247,103,7,.72); --tintl: #ffc79e; }
+  #app[data-tier="super"]  { --glow: rgba(51,154,240,.36); --halo: rgba(51,154,240,.72); --tintl: #b3d8ff; }
+  :root[data-theme="dark"] #app[data-tier="little"] { --glow: rgba(247,103,7,.22); --halo: rgba(247,103,7,.5); }
+  :root[data-theme="dark"] #app[data-tier="super"]  { --glow: rgba(51,154,240,.22); --halo: rgba(51,154,240,.5); }
+
+  /* the colours of everything that stands on the sky (the open game board is not in this list: it
+     keeps its own light colours, as it does in dark mode) */
+  #homeView, #allShortsView, #gamesView > .hd, .ghub, #bottomNav {
+    --bg: #1e1450; --tx: #fff; --tx2: #c3bce2; --chipbg: #2e236b; --line: #40348a; --surface: #2e236b; --focus: #ffd54a;
+    --ink: #fff; --muted: #c3bce2; --field-bg: #261c5e; --field-line: #4c3f98; --spin-track: #40348a;
+    --thumb-ph: linear-gradient(135deg, #40348a, #2b417f);
+    --ring: inset 0 0 0 1px var(--line), 0 6px 12px -6px rgba(0,0,0,.55);
+    --lift: 0 0 0 1px rgba(255,255,255,.1), 0 16px 24px -16px var(--halo), 0 10px 20px -10px rgba(0,0,0,.65); }
+  :root[data-theme="dark"] #homeView, :root[data-theme="dark"] #allShortsView, :root[data-theme="dark"] #gamesView > .hd,
+  :root[data-theme="dark"] .ghub, :root[data-theme="dark"] #bottomNav {
+    --bg: #0c0919; --tx: #f4f2fb; --tx2: #a7a1c4; --chipbg: #1b1631; --line: #2c2548; --surface: #1b1631;
+    --ink: #f4f2fb; --muted: #a7a1c4; --field-bg: #131022; --field-line: #352d55; --spin-track: #2c2548;
+    --thumb-ph: linear-gradient(135deg, #2c2548, #1c2b47); }
+
+  /* the sky: the tier's glow, the stars, the night. The glow sits below the header, so the screen's
+     top edge keeps the plain colour the OS status bar is given (syncThemeColor) */
+  .app { background: var(--sky-top); }
+  #homeView, #gamesView, #allShortsView {
+    background: radial-gradient(90% 320px at 80% 190px, var(--glow), transparent 70%), var(--stars), var(--sky); }
+  .grid, .ghub, .asBody { background: none; scrollbar-color: var(--line) transparent; scrollbar-width: thin; } /* a laptop's scroll bar, in the sky's colours */
+  #homeView, #allShortsView, .ghub { color-scheme: dark; } /* where scrollbar-color is not known: the browser's own dark scroll bar */
+  /* the screens that always were dark get the same stars */
+  #ageView, #kidView { background: var(--stars), linear-gradient(160deg, #7b3fe4, #4f2ba8 55%, #2c1b5e); }
+  #breakScreen { background: var(--stars), linear-gradient(180deg, #141034, #060412); }
+  #bedScreen { background: var(--stars), linear-gradient(180deg, #1b1240, #060412); }
+
+  /* header */
+  .hd { background: none; border-bottom: none; box-shadow: none; gap: 10px;
+        padding: calc(10px + env(safe-area-inset-top)) 14px 8px; }
+  .hd .logoimg { width: 38px; height: 38px; border-radius: 12px;
+                 box-shadow: 0 0 0 1.5px rgba(255,255,255,.4), 0 6px 14px -5px rgba(0,0,0,.6); }
+  .hd h1 { font-family: "Baloo 2", "Segoe UI", system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 1.15;
+           letter-spacing: 0; color: #fff; }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    /* not on a title with an emoji in it (renderHome marks it .plain): the fill would paint the emoji as a flat shape */
+    .hd h1:not(.plain) { background: linear-gradient(90deg, #fff 20px, var(--tintl) 190px); -webkit-background-clip: text; background-clip: text;
+             -webkit-text-fill-color: transparent; }
+  }
+  #searchBtn, .gearBtn { background: var(--chipbg); box-shadow: inset 0 0 0 1px var(--line); border-radius: 50%; font-size: 18px; }
+  .agePill, #app[data-tier="little"] .agePill { background: var(--surface); color: var(--tx); box-shadow: inset 0 0 0 1px var(--line);
+           padding: 6px 13px 6px 9px; font-size: 14px; font-weight: 700; min-height: 40px; }
+  /* a narrow phone: the title keeps its width and the name pill gives way (its name is cut with "…").
+     Only a festival or birthday title (.plain) may break onto more lines, and only when it is wider than
+     what is left with the pill at its smallest (194px = logo, two round buttons, that pill, four gaps) */
+  .hd h1 { flex: 1 0 auto; }
+  .hd h1.plain { max-width: calc(100% - 194px); }
+  .hd .logoimg, .hd .gearBtn { flex: none; }
+  .agePill { flex: 0 20 auto; min-width: 52px; }
+  .agePill .avi { flex: none; }
+  .agePill span:last-child { min-width: 0; max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* the big picture at the top of Home (makeHero): one video, one tap plays it. The slot keeps its
+     size while the picture in it is changed (a takedown), so nothing under it moves */
+  .heroSlot { max-width: 1460px; max-height: 46vh; margin: 4px auto 18px; aspect-ratio: 16 / 9; border-radius: 24px; }
+  @supports not (aspect-ratio: 1) { .heroSlot { height: 54vw; max-height: 46vh; } }
+  .hero { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: none;
+          cursor: pointer; border-radius: inherit; overflow: hidden; background: var(--thumb-ph);
+          color: #fff; text-align: left; font-family: inherit;
+          box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 26px 40px -22px var(--halo), 0 16px 30px -16px rgba(0,0,0,.75);
+          transition: transform var(--t-tap) var(--spring); }
+  .hero:active { transform: scale(.98); }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s;
+              pointer-events: none; }
+  .hero img.ld { opacity: 1; }
+  .heroShade { position: absolute; inset: 0;
+               background: linear-gradient(180deg, rgba(12,7,34,0) 36%, rgba(12,7,34,.6) 68%, rgba(12,7,34,.94)); }
+  .heroTxt { position: absolute; left: 16px; right: 86px; bottom: 14px; display: flex; flex-direction: column;
+             align-items: flex-start; gap: 5px; }
+  .heroTag { font: 700 11px/1 "Roboto", "Segoe UI", sans-serif; letter-spacing: .2px; padding: 5px 10px 5px 8px; border-radius: 999px;
+             background: linear-gradient(135deg, #d6246e, #c2410c); box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+  .heroT { font: 800 21px/1.15 "Baloo 2", "Segoe UI", system-ui, sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,.55);
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .heroC { font: 500 12.5px/1.2 "Roboto", "Segoe UI", sans-serif; color: rgba(255,255,255,.85);
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .heroPlay { position: absolute; right: 14px; bottom: 14px; width: 58px; height: 58px; border-radius: 50%; background: #fff;
+              color: var(--brand-deep); display: flex; align-items: center; justify-content: center;
+              box-shadow: 0 0 0 6px rgba(255,255,255,.2), 0 10px 18px -6px rgba(0,0,0,.6); }
+  .heroPlay svg { width: 26px; height: 26px; margin-left: 3px; display: block; }
+  #homeView.t-little .heroC { display: none; }
+  #homeView.t-little .heroT { -webkit-line-clamp: 1; font-size: 23px; }
+  #homeView.t-little .heroPlay { width: 66px; height: 66px; }
+  #homeView.t-little .heroPlay svg { width: 30px; height: 30px; }
+  #homeView.t-little .heroTxt { right: 96px; }
+
+  /* category rail: pills for readers, glossy picture tiles for ages 2-4 */
+  .catRail { gap: 8px; padding: 2px 2px 18px; }
+  .catTile { border-radius: 999px; background: var(--surface); color: var(--tx); box-shadow: var(--ring);
+             padding: 9px 15px; font-weight: 500; }
+  #homeView.t-little .catTile { border-radius: 22px; padding: 12px 14px 10px; min-width: 86px; gap: 6px; color: #2a2343;
+    font: 700 14px/1.1 "Baloo 2", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(165deg, rgba(255,255,255,.8), rgba(255,255,255,0) 58%), var(--cbg, #efecf9);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), inset 0 -4px 0 rgba(34,22,80,.1), 0 12px 18px -10px rgba(0,0,0,.75); }
+  #homeView.t-little .catTile .em { font-size: 32px; }
+
+  /* shelves: a heading with its picture in a small badge */
+  .shelf { margin-bottom: 24px; }
+  .shelf h3, .ghub h3 { font-family: "Baloo 2", "Segoe UI", system-ui, sans-serif; font-weight: 800; font-size: 20px; line-height: 1.2;
+              display: flex; align-items: center; gap: 9px; }
+  .shelf h3 { margin: 2px 2px 7px; }
+  .shelf-row { padding-top: 6px; } /* room for a picture that lifts under the mouse */
+  .cmeta, .sshort .t, .catRail { position: relative; } /* above the glow of the picture over them */
+  .sico { flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--chipbg); box-shadow: inset 0 0 0 1px var(--line);
+          font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+          font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-weight: 400; }
+
+  /* cards: the picture is the lit thing, with the tier's colour glowing under it */
+  .thumb { border-radius: 16px; box-shadow: var(--lift); }
+  .thumb, .sshort .sthumb, .gcard .gart { transition: transform var(--t-tap) var(--spring), box-shadow var(--t-tap) var(--swift); }
+  .cmeta { padding: 11px 2px 0; }
+  .cavatar { width: 34px; height: 34px; font-weight: 700; box-shadow: 0 0 0 2px rgba(255,255,255,.22); }
+  .card .t { font-size: 14.5px; line-height: 1.32; letter-spacing: -.1px; }
+  .card .c { padding-top: 3px; }
+  #homeView.t-little .card .t { font: 700 16px/1.25 "Baloo 2", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+  .thumb .newb { left: 9px; top: 9px; padding: 4px 10px 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: .2px;
+                 background: linear-gradient(135deg, #d6246e, #c2410c); /* both ends dark enough for the white 11px words (4.8 and 5.2 to 1) */
+                 box-shadow: 0 0 0 1.5px rgba(255,255,255,.9), 0 5px 10px -3px rgba(0,0,0,.5); }
+  .sshort .sthumb { border-radius: 18px; box-shadow: var(--lift); }
+  .sshort .t { margin-top: 8px; line-height: 1.3; }
+  /* a button centres what it holds: in a row of shorts, one with a one-line title must not sink
+     below its two-line neighbours */
+  .sshort { align-self: flex-start; }
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover .thumb, .sshort:hover .sthumb, .gcard:hover .gart { transform: translateY(-3px); }
+    .hero:hover { transform: translateY(-2px); }
+    .hero:hover:active { transform: scale(.98); }
+  }
+
+  /* an empty list: Ollie on a line of his own, the words under him */
+  .empty { padding: 56px 24px; font-size: 15px; line-height: 1.5; color: var(--tx2); }
+  .empty .owlWrap { display: block; }
+
+  /* bottom bar: a capsule floating over the lists; the tab that is open is lit in the tier's colour.
+     Two layers lie under its buttons: ::before, as wide as the screen, lets the list fade into the
+     night behind the bar (no half lines of text peeping out under it), ::after is the capsule itself */
+  #bottomNav { box-sizing: border-box; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+               height: 62px; max-width: 520px; margin: 0 auto; padding: 6px 8px; align-items: flex-start;
+               border: none; border-radius: 26px; background: none; box-shadow: none; }
+  #bottomNav::before { content: ""; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -30px;
+               bottom: calc(-10px - env(safe-area-inset-bottom)); pointer-events: none;
+               background: linear-gradient(180deg, var(--sky-end0), var(--sky-end) 58%); }
+  #bottomNav::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
+               background: var(--bar);
+               box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 18px 34px -14px rgba(0,0,0,.8), 0 6px 14px -6px rgba(0,0,0,.5); }
+  #bottomNav.navHidden { transform: translateY(150%); }
+  .navBtn { gap: 3px; padding: 0; font-size: 11px; line-height: 14px; color: var(--tx2); }
+  .navBtn .ico { box-sizing: content-box; width: 24px; height: 24px; padding: 4px 14px; border-radius: 999px;
+                 transition: background-color .2s, transform .2s; }
+  .navBtn.active, #bottomNav.dark .navBtn.active { color: #fff; font-weight: 700; }
+  .navBtn.active .ico { background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 6px 12px -5px var(--halo); }
+  /* over a playing short the capsule stands on a black band that ends exactly at --navh, where the
+     short's progress line lies: the YouTube player's own bottom edge stays covered, as under the old bar */
+  #bottomNav.dark { background: none; box-shadow: none; }
+  #bottomNav.dark::before { top: -4px; background: #05030f; }
+  #bottomNav.dark::after { background: #17122b; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  #bottomNav.dark .navBtn { color: rgba(255,255,255,.72); }
+
+  /* All Shorts: age tabs as cards, the open one in the tier's colour */
+  .asTabs { gap: 10px; margin-bottom: 10px; }
+  .asTab { border-radius: 18px; background: var(--surface); box-shadow: var(--ring); min-height: 70px;
+           font: 700 15px/1.2 "Baloo 2", "Segoe UI", system-ui, sans-serif; }
+  .asTab small { font: 400 11px/1.3 "Roboto", "Segoe UI", sans-serif; }
+  .asTab.on { background: linear-gradient(135deg, var(--brand-deep), var(--brand)); color: #fff; /* white reads on both ends */
+              box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 12px 18px -10px var(--halo); }
+  .asTab.on small { color: #fff; opacity: .88; }
+  .asCats { padding: 2px 2px 4px; }
+  .asCat { border-radius: 999px; background: var(--surface); box-shadow: var(--ring); padding: 8px 14px; }
+  .asCat.on { background: var(--brand-deep); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); } /* deep: white 14px words read on all three tiers */
+
+  /* Games hub */
+  .gcard .gart { border-radius: 22px;
+                 background: linear-gradient(165deg, rgba(255,255,255,.6), rgba(255,255,255,0) 55%), linear-gradient(135deg, var(--g1), var(--g2));
+                 box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), inset 0 -5px 0 rgba(34,22,80,.08), 0 14px 22px -12px rgba(0,0,0,.75); }
+  .gcard .gt { font: 700 16px/1.25 "Baloo 2", "Segoe UI", system-ui, sans-serif; margin-top: 10px; }
+
+  /* player: a deep stage with a glow rising from the controls */
+  #playerView { background: radial-gradient(130% 55% at 50% 108%, #3a2390, rgba(58,35,144,0) 72%), #0e0a1f; }
+  .pv-top .t { font: 700 17px/1.2 "Baloo 2", "Segoe UI", system-ui, sans-serif; }
+  .pv-top button, .pv-btn:not(.main) { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+  .pv-media { border-radius: 20px; box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 24px 48px -14px rgba(0,0,0,.75); }
+  .pvdone { border-radius: 20px; }
+  .pv-controls .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.14); }
+  .pv-controls .bar i { border-radius: 999px; }
+  .pv-btn.main { background: linear-gradient(180deg, #ffc93c, #ffab00); }
+  /* shorts: the round buttons get a fine light edge, so they read on any picture */
+  .rbtn, .backBtn { background: rgba(18,12,38,.36); box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), 0 6px 16px rgba(0,0,0,.35); }
+
+  /* Parent Zone */
+  .pp-head { background: linear-gradient(120deg, var(--brand-deep), var(--brand)); } /* no lighter end: the white Close sign stands on it */
+  .pp-head h2 { font: 800 22px/1.2 "Baloo 2", "Segoe UI", system-ui, sans-serif; }
+  .pp-card { border-radius: 20px; padding: 16px; box-shadow: 0 0 0 1px var(--line), 0 8px 18px -12px rgba(34,22,80,.22); }
+  .pp-card h4 { font: 700 17px/1.25 "Baloo 2", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  .pp-select, .pp-input, .pp-btn { border-radius: 14px; }
+  .searchBar .pp-btn { border-radius: 999px; } /* beside the round search field */
+  #homeView .searchBar .pp-btn { background: var(--chipbg); color: var(--tx); box-shadow: inset 0 0 0 1px var(--line); }
+  #homeView .pp-input::placeholder { color: var(--tx2); opacity: 1; }
+
+  @media (max-width: 359px) { .navBtn .ico { padding: 4px 11px; } .navBtn { font-size: 10.5px; } .hd .logoimg { width: 32px; height: 32px; border-radius: 10px; } }
+  @media (max-width: 400px) { .hd h1 { font-size: 21px; } .hd h1.long { font-size: 18px; line-height: 1.15; } .hd { gap: 6px; padding-left: 12px; padding-right: 12px; } }
+  @media (max-width: 699px) { .catRail { padding-left: 14px; padding-right: 14px; } } /* its first pill starts where the big picture and the cards start */
+  @media (min-width: 700px) {
+    .hd { padding-left: 20px; padding-right: 20px; }
+    .shelf h3, .ghub h3 { font-size: 22px; } .card .t { font-size: 15px; }
+    #bottomNav { max-width: 600px; gap: 6px; } .navBtn { min-width: 96px; } .navBtn .ico { padding: 4px 18px; }
+    /* a wide screen gets a banner: the picture is cut to a band, the words sit on its left */
+    .heroSlot { aspect-ratio: 21 / 9; border-radius: 28px; }
+    .heroShade { background: linear-gradient(90deg, rgba(12,7,34,.92), rgba(12,7,34,.55) 38%, rgba(12,7,34,0) 66%),
+                             linear-gradient(180deg, rgba(12,7,34,0) 60%, rgba(12,7,34,.7)); }
+    .heroTxt { left: 28px; right: auto; bottom: 26px; width: 46%; gap: 8px; }
+    .heroT { font-size: 30px; } .heroC { font-size: 15px; } .heroTag { font-size: 13px; padding: 6px 12px 6px 10px; }
+    .heroPlay { right: 26px; bottom: 26px; width: 72px; height: 72px; } .heroPlay svg { width: 32px; height: 32px; }
+    #homeView.t-little .heroT { font-size: 34px; }
+    #homeView.t-little .heroPlay { width: 84px; height: 84px; } #homeView.t-little .heroPlay svg { width: 38px; height: 38px; }
+    #homeView.t-little .heroTxt { right: auto; }
+  }
+  @media (min-width: 1200px) {
+    .hd h1 { font-size: 27px; } .shelf h3, .ghub h3 { font-size: 23px; }
+    #homeView.t-little .card .t { font-size: 18px; }
+    .heroT { font-size: 38px; } #homeView.t-little .heroT { font-size: 42px; }
+  }
+  @media (min-width: 1900px) {
+    :root { --navh: 104px; }
+    .hd h1 { font-size: 36px; } .hd .logoimg { width: 50px; height: 50px; border-radius: 15px; }
+    .shelf h3, .ghub h3 { font-size: 30px; gap: 12px; } .sico { width: 42px; height: 42px; border-radius: 13px; font-size: 23px; }
+    .card .t { font-size: 18px; } #homeView.t-little .card .t { font-size: 23px; }
+    .thumb .newb { font-size: 15px; padding: 6px 14px 6px 11px; }
+    .cavatar { width: 44px; height: 44px; }
+    .agePill, #app[data-tier="little"] .agePill { font-size: 18px; padding: 9px 18px 9px 13px; }
+    .catTile { font-size: 18px; padding: 12px 20px; }
+    #homeView.t-little .catTile { font-size: 19px; padding: 16px 20px 13px; min-width: 116px; border-radius: 28px; }
+    #homeView.t-little .catTile .em { font-size: 44px; }
+    #bottomNav { height: 82px; max-width: 900px; bottom: calc(16px + env(safe-area-inset-bottom)); padding: 8px 12px; border-radius: 34px; }
+    #bottomNav::before { bottom: calc(-16px - env(safe-area-inset-bottom)); }
+    #bottomNav.dark::before { top: -6px; }
+    #searchBtn, .gearBtn { font-size: 26px; }
+    .navBtn { font-size: 14px; line-height: 18px; min-width: 150px; } .navBtn .ico { width: 32px; height: 32px; padding: 6px 26px; }
+    .asTab { font-size: 22px; } .asTab small { font-size: 15px; }
+    .gcard .gt { font-size: 22px; } .pv-top .t { font-size: 26px; }
+    .pp-head h2 { font-size: 30px; }
+    .heroT { font-size: 52px; } .heroC { font-size: 20px; } .heroTag { font-size: 16px; }
+    .heroTxt { left: 44px; bottom: 40px; } .heroPlay { right: 40px; bottom: 40px; width: 104px; height: 104px; }
+    .heroPlay svg { width: 46px; height: 46px; }
+  }
 
   /* ---- reduced motion: MUST stay the last rules in this stylesheet so the
      blanket kill out-cascades every equal-specificity animation above ---- */
@@ -1368,7 +1642,7 @@ try {
             <option value="dark">Dark</option>
           </select>
         </div>
-        <p class="pp-note">Dark mode turns the app's screens and menus dark, gentler on the eyes in the evening. Videos and games keep their own colours. Saved on this device only.</p>
+        <p class="pp-note">The child's screens are a night sky either way: twilight with Light, midnight with Dark. Dark also turns this Parent Zone and the menus dark, gentler on the eyes in the evening. Videos and games keep their own colours. Saved on this device only.</p>
       </div>
 
       <div class="pp-card">
@@ -2916,8 +3190,8 @@ window.addEventListener("resize", sizeDataSaver);
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 applyTheme();
 function syncThemeColor() {
-  const page = themeIsDark() ? "#0f0f0f" : "#ffffff";
-  const VIEW_THEME = { shorts: "#05030f", player: "#0e0a1f", age: "#7b3fe4", home: page, games: page };
+  const page = themeIsDark() ? "#0c0919" : "#1e1450"; // --sky-top of "THE FINISH" styles: the night sky's upper edge
+  const VIEW_THEME = { shorts: "#05030f", player: "#0e0a1f", age: "#7b3fe4", home: page, games: page, allshorts: page };
   let c = VIEW_THEME[curView];
   if (!c) { try { c = getComputedStyle(document.getElementById("app")).getPropertyValue("--brand").trim(); } catch (e) {} }
   if (themeMeta) themeMeta.setAttribute("content", c || "#7b3fe4");
@@ -3219,12 +3493,55 @@ function makeCard(it, ctxItems) {
   return card;
 }
 
+/* The big picture at the top of Home: one video out of `picks` (YouTube videos, never shorts), one tap plays
+   it, and the player's Next walks on through the picks. The slot remembers its picks: when the video
+   shown is taken down (applyTakedowns removes its button), fillHero puts the next one in, and the
+   slot keeps its size meanwhile, so the lists under it stay where they are. */
+function makeHero(picks, tag) {
+  const slot = document.createElement("div");
+  slot.className = "heroSlot";
+  slot._picks = picks; slot._tag = tag;
+  return fillHero(slot) ? slot : null;
+}
+function fillHero(slot) {
+  if (slot.firstElementChild) return slot._it;
+  const live = slot._picks.filter(x => !takenDown(x)), it = live[0];
+  slot._it = it || null;
+  if (!it) { slot.remove(); return null; }
+  const b = document.createElement("button");
+  b.className = "hero";
+  b.dataset.yt = it.id; // how applyTakedowns finds it
+  b.setAttribute("aria-label", "Play " + it.title);
+  // one larger picture than a card's: sharp enough for the width it fills. With the data saver on,
+  // the card-sized picture (about 10 KB) is used instead
+  const sizes = dataSaverOn() ? ["mqdefault", "hqdefault", "default"]
+    : window.innerWidth >= 700 ? ["maxresdefault", "sddefault", "hqdefault", "mqdefault"] : ["sddefault", "hqdefault", "mqdefault"];
+  b.innerHTML = '<img src="https://i.ytimg.com/vi/' + it.id + "/" + sizes[0] + '.jpg" alt="" data-vid="' + it.id + '" data-alt="' + sizes.slice(1).join(",") +
+      '" onload="thumbOk(this)" onerror="thumbErr(this)">' + '<span class="heroShade"></span>' +
+    '<span class="heroTxt"><span class="heroTag">' + escapeHtml(slot._tag) + '</span><span class="heroT">' + escapeHtml(it.title) + "</span>" +
+    (it.ch ? '<span class="heroC">' + escapeHtml(it.ch) + "</span>" : "") + "</span>" +
+    '<span class="heroPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8A1 1 0 0 0 8 5.2z"/></svg></span>';
+  b.addEventListener("click", () => openPlayer(live, 0));
+  slot.appendChild(b);
+  return it;
+}
+
+/* A list heading such as "🎵 Songs": the picture goes into a small tinted badge (.sico), the words
+   follow it. The heading's text stays exactly the title, space included. */
+function headWithBadge(h, title) {
+  const sp = title.indexOf(" ");
+  if (sp < 1) { h.textContent = title; return; }
+  const b = document.createElement("span");
+  b.className = "sico";
+  b.textContent = title.slice(0, sp);
+  h.append(b, title.slice(sp));
+}
 function makeShelf(title, items, kind, cat) {
   const sec = document.createElement("section");
   sec.className = "shelf";
   if (cat) sec.dataset.cat = cat;
   const h = document.createElement("h3");
-  h.textContent = title;
+  headWithBadge(h, title);
   sec.appendChild(h);
   const row = document.createElement("div");
   row.className = "shelf-row";
@@ -3450,21 +3767,36 @@ function renderHome() {
       }
     }
   }
+  // a festival or birthday title carries an emoji: it stays plain white (see .hd h1:not(.plain))
+  const headline = document.querySelector(".hd h1");
+  headline.classList.toggle("plain", /[^\u0000-\u024f]/.test(headline.textContent));
+  headline.classList.toggle("long", headline.textContent.length > 16); // the birthday headline: smaller letters on a narrow phone
   // straight from the daily feed: what joined the app in the last week and has not been watched, newest first
   const weekAgo = Math.floor(Date.now() / 86400000) - 7;
-  const justIn = all.filter(it => it.feed && it.added >= weekAgo && seenCount(it) === 0)
-    .sort((a, b) => b.added - a.added).slice(0, 12);
+  const weekNew = all.filter(it => it.feed && it.added >= weekAgo && seenCount(it) === 0).sort((a, b) => b.added - a.added);
+  const hNow = new Date().getHours();
+  const evening = hNow >= 19 || hNow < 6; // same window as applyEye's auto-evening
+  // the big picture at the top: after 7 PM a calm video, else the newest of the week, else one not
+  // watched yet, else today's first. Only with internet (its picture needs it, and so does nearly every video)
+  let featured = null;
+  if (navigator.onLine !== false) {
+    const pool = [[evening ? freshSort(gridItems("calm"), true) : [], "🌙 Sleepy time"], [weekNew, "🆕 New this week"],
+                  [all.filter(it => seenCount(it) === 0), "✨ New for you"], [all, "⭐ Today's pick"]]
+      .map(([l, tag]) => [l.filter(x => x.kind === "yt" && x.fmt !== "short").slice(0, 12), tag]).find(([l]) => l.length); // a classic film's only picture is too small for it
+    const slot = pool && makeHero(pool[0], pool[1]);
+    if (slot) { warn.after(slot); featured = slot._it; }
+  }
+  const notFeatured = it => it !== featured; // the list it was picked from does not show it a second time
+  const justIn = weekNew.filter(notFeatured).slice(0, 12);
   if (justIn.length) grid.appendChild(makeShelf("🆕 New this week", justIn, "video", "feednew"));
   const inJustIn = new Set(justIn);
-  const newItems = all.filter(it => seenCount(it) === 0 && !inJustIn.has(it)).slice(0, 12);
+  const newItems = all.filter(it => seenCount(it) === 0 && !inJustIn.has(it) && notFeatured(it)).slice(0, 12);
   if (newItems.length) grid.appendChild(makeShelf("✨ New for you", newItems, "video"));
   const shortsShelf = freshSort(shortItems(), true).slice(0, 12);
   if (shortsShelf.length) grid.appendChild(makeShelf("⚡ Shorts", shortsShelf, "shorts"));
   // after 7 PM the calm shelves float to the top (pairs with auto evening eye
   // comfort) — same clock test applyEye uses
   let shelfCats = SHELF_CATS;
-  const hNow = new Date().getHours();
-  const evening = hNow >= 19 || hNow < 6; // same window as applyEye's auto-evening
   if (evening) {
     const pri = ["calm", "story", "telugu"];
     shelfCats = SHELF_CATS.slice().sort((a, b) => {
@@ -3473,7 +3805,7 @@ function renderHome() {
     });
   }
   shelfCats.forEach(([c, label]) => {
-    const its = freshSort(gridItems(c), true).slice(0, 30);
+    const its = freshSort(gridItems(c), true).filter(evening && c === "calm" ? notFeatured : () => true).slice(0, 30);
     if (its.length) grid.appendChild(makeShelf(evening && c === "calm" ? "🌙 Sleepy time songs" : label, its, "video", c));
   });
   if (!grid.querySelector(".shelf")) {
@@ -5575,6 +5907,9 @@ function applyTakedowns() {
   }
   // cards on Home (shelves, search, Favorites) and in All Shorts, also while another screen is in front
   document.querySelectorAll("button[data-yt]").forEach(b => { if (idTakenDown(b.dataset.yt)) b.remove(); });
+  // the next pick keeps its card in the list below until Home is drawn again: taking that card out now would shift what the child looks at
+  const heroSlot = document.querySelector(".heroSlot");
+  if (heroSlot) fillHero(heroSlot); // the big picture on Home was that video: the next pick takes its place
   if (curView === "shorts") {
     // reels not built yet simply leave the list (makeReel has not reached them); built ones keep their place
     for (let i = entries.length - 1; i >= reelEls.length; i--) if (takenDown(entries[i])) entries.splice(i, 1);
@@ -6774,7 +7109,7 @@ function renderGamesHub() {
   const focusId = hadFocus && ae.dataset ? ae.dataset.gid : null;
   hub.innerHTML = "";
   const h = document.createElement("h3");
-  h.textContent = "🎮 Games for you";
+  headWithBadge(h, "🎮 Games for you");
   hub.appendChild(h);
   const list = GAMES.filter(g => (g.tiers || []).includes(tier()));
   const grid = document.createElement("div");
