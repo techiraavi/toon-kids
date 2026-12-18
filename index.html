@@ -888,6 +888,8 @@
   @media (min-width: 700px) { .gdots { gap: 6px; } .gdots i { width: 11px; height: 11px; } }
   /* the smallest phones: keep a long title and 12 dots on one line */
   @media (max-width: 340px) { .gtitle { font-size: 18px; } .gdots { gap: 3px; } .gdots i { width: 6px; height: 6px; } }
+  /* a phone: many dots (a 12-step game) go onto two rows, so a long title is not cut off */
+  @media (max-width: 480px) { .gdots { max-width: 31%; } }
   .gdots i.on { background: #7b3fe4; }
   .gstage { flex: 1; position: relative; overflow: hidden; min-height: 0; margin-bottom: env(safe-area-inset-bottom); }
   .gconf { position: absolute; z-index: 30; pointer-events: none; font-size: 30px; line-height: 1;
@@ -1187,6 +1189,101 @@
   .pv-controls .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.14); }
   .pv-controls .bar i { border-radius: 999px; }
   .pv-btn.main { background: linear-gradient(180deg, #ffc93c, #ffab00); }
+  /* ---- the player's own forward / back, its line that can be dragged, and full screen ----
+     (YouTube's own controls stay off: they lead out of the app) */
+  .pv-controls { flex-direction: column; align-items: stretch; gap: 4px; padding-left: 12px; padding-right: 12px; }
+  .pv-row { display: flex; align-items: center; gap: 10px; }
+  .pv-line { display: flex; align-items: center; gap: 12px; }
+  .pv-gap { flex: 1; }
+  .pv-time { flex: none; color: rgba(255,255,255,.78); white-space: nowrap;
+             font: 600 13px/1 "Roboto", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .pv-time:empty, #app[data-tier="little"] .pv-time { display: none; } /* nothing to read for ages 2-4 */
+  /* a 44 px strip for the finger, upward from the line: it lies over the tap layer just above it and covers no button below */
+  .pv-seek { flex: 1; min-width: 0; padding: 26px 0 8px; margin-top: -16px; position: relative; z-index: 6; touch-action: none; }
+  #app[data-tier="little"] .pv-seek { pointer-events: none; } /* ages 2-4 do not drag: the strip takes no taps */
+  .pv-controls .pv-seek .bar { flex: none; }
+  /* from age 5 the line can be dragged: it gets a knob */
+  #app:not([data-tier="little"]) .pv-seek { cursor: pointer; }
+  #app:not([data-tier="little"]) .pv-seek .bar { overflow: visible; }
+  #app:not([data-tier="little"]) .pv-seek .bar i { position: relative; }
+  #app:not([data-tier="little"]) .pv-seek .bar i::after { content: ""; position: absolute; right: -8px; top: 50%; width: 16px; height: 16px;
+    margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.55); }
+  .pv-seek.drag .bar i { transition: none; }
+  .pv-seek.drag .bar i::after { right: -11px; width: 22px; height: 22px; margin-top: -11px; }
+  #app[data-tier="little"] .pv-jump { width: 58px; height: 58px; font-size: 26px; } /* extra large for ages 2-4 */
+  @media (max-width: 359px) {
+    #playerView:not(.rot) .pv-row { gap: 8px; }
+    #playerView:not(.rot) .pv-btn { width: 46px; height: 46px; font-size: 20px; }
+    #playerView:not(.rot) .pv-btn.main { width: 60px; height: 60px; }
+    #app[data-tier="little"] #playerView:not(.rot) .pv-jump { width: 52px; height: 52px; font-size: 23px; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .pv-seek { padding: 26px 0 8px; margin-top: -24px; }
+    #app[data-tier="little"] .pv-jump { width: 46px; height: 46px; font-size: 21px; }
+    /* full screen: the bars lie over the picture, so the buttons keep a child's size */
+    #playerView.cine .pv-btn { width: 48px; height: 48px; font-size: 21px; }
+    #playerView.cine .pv-btn.main { width: 58px; height: 58px; font-size: 24px; }
+    #app[data-tier="little"] #playerView.cine .pv-jump { width: 56px; height: 56px; font-size: 25px; }
+  }
+  @media (min-width: 1900px) {
+    #app[data-tier="little"] .pv-jump { width: 80px; height: 80px; font-size: 34px; }
+    .pv-time { font-size: 20px; }
+    .pv-seek { padding: 36px 0 10px; margin-top: -18px; }
+  }
+  #pvFull svg { width: 24px; height: 24px; display: block; margin: auto; }
+  @media (min-width: 1900px) { #pvFull svg { width: 34px; height: 34px; } }
+  #pvFull .fsClose, #playerView.cine #pvFull .fsOpen { display: none; }
+  #playerView.cine #pvFull .fsClose { display: inline; }
+  .pv-fx { position: absolute; top: 50%; left: 50%; z-index: 6; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
+           font-size: 38px; line-height: 1; padding: 12px 20px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff;
+           transition: opacity .18s, transform .18s; }
+  .pv-fx.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  /* full screen: the video takes the whole window; the two bars lie over it and step aside while it plays */
+  #playerView.cine { background: #000; }
+  #playerView.cine .pv-body { position: absolute; inset: 0; padding: 0; }
+  #playerView.cine .pv-media, #playerView.cine .pv-media.nat { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+  #playerView.cine .pv-top, #playerView.cine .pv-controls { position: absolute; left: 0; right: 0; z-index: 7; transition: opacity .25s; }
+  #playerView.cine .pv-top { top: 0; background: linear-gradient(180deg, rgba(0,0,0,.74), rgba(0,0,0,0)); }
+  #playerView.cine .pv-controls { bottom: 0; padding-top: 20px; background: linear-gradient(0deg, rgba(0,0,0,.8), rgba(0,0,0,0)); }
+  #playerView.cine.quiet .pv-top, #playerView.cine.quiet .pv-controls { opacity: 0; pointer-events: none; }
+  /* a video that cannot be played: the card (it lies under the tap layer's level 6, so Try again can be pressed) */
+  .pvfail { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            color: #fff; text-align: center; padding: 20px; background: linear-gradient(160deg, #2b1c57, #0e0a1f); }
+  .pvfail .face { font-size: 56px; }
+  .pvfail p { margin: 0; font-weight: 700; }
+  /* full screen: the two bars lie over the card, so its content keeps clear of them (Try again is never under the lower bar) */
+  #playerView.cine .pvfail { padding: 60px 20px 116px; }
+  #playerView.cine .pvfail .face { font-size: 40px; line-height: 1.1; }
+  #playerView.cine.rot .pvfail { padding: 68px 20px 142px; }
+  @media (orientation: landscape) and (max-height: 340px) { #playerView.cine .pvfail .face { display: none; } }
+  @media (max-width: 365px) { #playerView.cine.rot .pvfail .face { display: none; } }
+  @media (min-width: 1900px) { #playerView.cine .pvfail { padding: 110px 40px 200px; } }
+  /* the "All done" card fills the window and has its own Again / Next / Home: the lower bar steps aside for it */
+  #playerView.cine.ended .pv-controls { opacity: 0; pointer-events: none; }
+  /* a YouTube video writes its own title at this place when it starts and while it is paused: not two on top of each other */
+  #playerView.cine.ytv:not(.ended) .pv-top .t { visibility: hidden; }
+  #playerView.cine .pv-top { z-index: 8; } /* Back stays above the card, as it is beside it outside full screen */
+  /* a phone held upright whose screen does not turn by itself: the whole player is turned instead */
+  #playerView.cine.rot { inset: auto; left: 50%; top: 50%; width: var(--cine-w, 100vh); height: var(--cine-h, 100vw);
+                         transform: translate(-50%, -50%) rotate(90deg); animation: none; }
+  /* turned: the ends of the bars are the top and bottom of the phone (clock, home line); the bar's own top and bottom are its sides */
+  #playerView.cine.rot .pv-top { padding: 12px calc(12px + env(safe-area-inset-bottom)) 10px calc(12px + env(safe-area-inset-top)); }
+  #playerView.cine.rot .pv-controls { padding: 20px calc(12px + env(safe-area-inset-bottom)) 18px calc(12px + env(safe-area-inset-top)); }
+  /* turned on a phone: the short "All done" card of a phone on its side (the screen itself still counts as upright) */
+  @media (max-width: 500px) {
+    #playerView.cine.rot .pvdcard .owlWrap { display: none; }
+    #playerView.cine.rot .pvdcard h2 { font-size: 18px; margin-bottom: 6px; }
+    #playerView.cine.rot .pvdbtn { max-width: 130px; padding: 6px; gap: 3px; font-size: 15px; }
+    #playerView.cine.rot .pvdpic { aspect-ratio: auto; height: 42px; font-size: 26px; }
+  }
+  /* turned: the two hint lines turn with the player and sit at its upper edge (the right side of the phone) */
+  #app.cineRot .hint { top: 50% !important; left: auto; right: 86px; transform: translate(50%, -50%) rotate(90deg); }
+  #app.cineRot #kidHint { right: 136px; }
+  /* shorts: four round buttons need two columns where the screen is short (a phone on its side) */
+  @media (max-height: 560px) {
+    .rail { display: grid; grid-template-columns: auto auto; gap: 10px; }
+    #shortsView .meta { right: 12px; } /* the title (two lines at most) ends below the two columns: it may use the whole width */
+  }
   /* shorts: the round buttons get a fine light edge, so they read on any picture */
   .rbtn, .backBtn { background: rgba(18,12,38,.36); box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), 0 6px 16px rgba(0,0,0,.35); }
 
@@ -1342,6 +1439,7 @@ try {
       <div class="pv-media" id="pvMedia"></div>
       <div class="pv-tap" id="pvTap"></div>
       <div class="spin" id="pvSpin" style="display:none"></div>
+      <div class="pv-fx" id="pvFx" aria-hidden="true"></div>
       <div class="pvdone" id="pvDone" role="dialog" aria-label="Video finished">
         <div class="pvdcard">
           <div class="owlWrap owl-wave" id="pvDoneOwl"></div>
@@ -1355,9 +1453,18 @@ try {
       </div>
     </div>
     <div class="pv-controls">
-      <button class="pv-btn main" id="pvToggle" aria-label="Play or pause">⏸</button>
-      <div class="bar"><i id="pvBar"></i></div>
-      <button class="pv-btn" id="pvNext" aria-label="Next video">⏭</button>
+      <div class="pv-line">
+        <div class="pv-seek" id="pvSeek"><div class="bar"><i id="pvBar"></i></div></div>
+        <span class="pv-time" id="pvTime" aria-hidden="true"></span>
+      </div>
+      <div class="pv-row">
+        <button class="pv-btn pv-jump" id="pvBack10" aria-label="Back 10 seconds">⏪</button>
+        <button class="pv-btn main" id="pvToggle" aria-label="Play or pause">⏸</button>
+        <button class="pv-btn pv-jump" id="pvFwd10" aria-label="Forward 10 seconds">⏩</button>
+        <span class="pv-gap"></span>
+        <button class="pv-btn" id="pvNext" aria-label="Next video">⏭</button>
+        <button class="pv-btn" id="pvFull" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fsOpen" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="fsClose" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+      </div>
     </div>
   </div>
 
@@ -3199,7 +3306,7 @@ function syncThemeColor() {
 function showView(name) {
   const from = curView;
   if (curView === "shorts" && name !== "shorts") { spPause(); teardownFeedDom(); scheduleSpIdle(); }
-  if (curView === "player" && name !== "player") pvSoftExit();
+  if (curView === "player" && name !== "player") { pvSoftExit(); pvCinema(null); pvNoAuto = false; pvDragDrop(); } // full screen ends with the video
   if (curView === "games" && name !== "games" && gameCur) closeGame();
   if (name === "shorts") clearTimeout(spIdleTimer);
   if (name === "player") clearTimeout(pvIdleTimer);
@@ -3216,7 +3323,9 @@ function showView(name) {
   syncThemeColor();
   if (typeof navSetHidden === "function") navSetHidden(false);
   if (name === "player" || name === "shorts") sizeDataSaver(); // the box has its size only once it shows
+  if (name === "player") pvCineOnTurn(); // a phone already on its side: full screen at once
   if (name === "home" || name === "age") setTimeout(() => maybeApplyUpdate(), 400);
+  if (name === "home" && from !== "home") pvWarmSoon(2500); // back on Home: the video player is made ready again
 }
 
 /* ---------------- bottom navigation (YouTube-app style) ---------------- */
@@ -4014,6 +4123,60 @@ function initShortsPlayer() {
   createShortsPlayer(first.id, true);
 }
 whenApi(() => setTimeout(initShortsPlayer, 1200));
+/* Boot the video player while Home is showing, with a video cued and nothing playing: the first video
+   then starts as quickly as every later one (the wait was the player itself booting after the tap).
+   Not with the data saver on, not without internet, not on a phone that reports less than 2 GB of
+   memory (two YouTube players at once are heavy), and it is let go after 5 minutes without use. */
+var pvBadCue = {}; // videos that failed as the cued one in this visit ("var" for the same reason as below)
+var pvWarmTimer; // "var" on purpose: showView may call pvWarmSoon during start-up, before this line has run
+function pvWarmSoon(ms) {
+  clearTimeout(pvWarmTimer);
+  pvWarmTimer = setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 1)))(initVideoPlayer, { timeout: 4000 }), ms);
+}
+function initVideoPlayer() {
+  if (pv || curView !== "home" || locked() || apiFailed || !apiReady || dataSaverOn() || navigator.onLine === false) return;
+  if (document.hidden) return; // the app is in the background: it is booted when the app shows again
+  if (panel.style.display === "flex" || gateWrap.style.display === "flex") { pvWarmSoon(10000); return; } // a parent is in the Parent Zone: later
+  if (navigator.deviceMemory && navigator.deviceMemory < 2) return;
+  const first = itemsForAge().find(x => x.kind === "yt" && x.fmt !== "short" && !takenDown(x) && !pvBadCue[x.id]);
+  if (!first) return;
+  pvMedia.innerHTML = '<div id="pv-hold"></div>';
+  const rec = { kind: "yt", ready: false, p: null, warm: true, cued: first.id, own: false }; // own: a tapped video was loaded into it
+  pv = rec;
+  try {
+    rec.p = new YT.Player("pv-hold", {
+      width: "100%", height: "100%", videoId: first.id,
+      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0, disablekb: 1, modestbranding: 1, ...(cfg.captions ? { cc_load_policy: 1, cc_lang_pref: "en" } : {}) },
+      events: {
+        onReady: () => { rec.ready = true; if (pv === rec && !rec.warm) pvStartAdopted(rec); },
+        onStateChange: pvYtState,
+        // the cued video will not play here: no harm done, the first tap boots a player as before
+        onError: (ev) => {
+          if (pv !== rec) return;
+          let vid = null;
+          try { vid = (ev.target.getVideoData() || {}).video_id; } catch (e) {}
+          const cur = pvList[pvIdx];
+          // late news about the video cued at launch, after a tapped video was loaded: it changes nothing for that one
+          const lateCue = rec.own && vid === rec.cued && !(cur && cur.kind === "yt" && cur.id === rec.cued);
+          if (rec.own && !lateCue) { pvYtError(ev); return; }
+          // the video cued at launch will not play here; nothing was promised for it. It is not cued again in this
+          // visit (and, when removed or not allowed, remembered for the next ones).
+          pvBadCue[rec.cued] = 1;
+          noteYtError(rec.cued, ev && ev.data);
+          if (lateCue) return;
+          // a video tapped meanwhile gets a player of its own - unless it may not start now (paused, a lock, the app hidden)
+          const tapped = !rec.warm && curView === "player", hold = pvPaused || locked() || document.hidden;
+          teardownPlayer(true);
+          if (tapped) { if (hold) pvFail(undefined, true); else loadPvItem(); }
+        }
+      }
+    });
+  } catch (e) { pv = null; pvMedia.innerHTML = ""; return; }
+  clearTimeout(pvIdleTimer);
+  pvIdleTimer = setTimeout(() => { if (curView !== "player") teardownPlayer(); }, 5 * 60 * 1000);
+}
+whenApi(() => pvWarmSoon(3500));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && curView === "home" && !pv && apiReady) pvWarmSoon(2000); });
 
 /* =====================================================================
    SHORTS FEED (swipe reels)
@@ -4071,6 +4234,8 @@ function makeReel(i) {
     '<div class="rail">' +
       '<button class="rbtn btn-sound" aria-label="Sound" aria-pressed="' + (cfg.soundOn ? "true" : "false") + '">' + (cfg.soundOn ? "🔊" : "🔇") + "</button>" +
       '<button class="rbtn btn-like' + (liked ? " on" : "") + '" aria-label="Like" aria-pressed="' + (liked ? "true" : "false") + '">' + (liked ? "❤️" : "🤍") + "</button>" +
+      '<button class="rbtn btn-jump" data-by="-5" aria-label="Back 5 seconds">⏪</button>' +
+      '<button class="rbtn btn-jump" data-by="5" aria-label="Forward 5 seconds">⏩</button>' +
     "</div>" +
     '<div class="meta"><div class="chip">' + escapeHtml(e.title || "Cartoon") + "</div>" +
       (e.ch ? '<div class="chip-ch">' + escapeHtml(e.ch) + "</div>" : "") + "</div>" +
@@ -4096,6 +4261,7 @@ function makeReel(i) {
   });
   sec.querySelector(".btn-sound").addEventListener("click", (ev) => { ev.stopPropagation(); toggleSound(); });
   sec.querySelector(".btn-like").addEventListener("click", (ev) => { ev.stopPropagation(); toggleLike(i); });
+  sec.querySelectorAll(".btn-jump").forEach(b => b.addEventListener("click", (ev) => { ev.stopPropagation(); spJump(i, Number(b.dataset.by)); }));
   if (io) io.observe(sec);
 }
 let feedBuildToken = 0;
@@ -4489,10 +4655,24 @@ function openPlayer(list, idx) {
   if (!wasPlayer) pushNav("player");
   loadPvItem();
 }
+/* a swap in a live player that never starts (the connection dropped): the Try again card instead of a spinner
+   without end. Each check belongs to one load: the next load, of any video, cancels it. */
+let pvLoadSeq = 0;
+function pvSwapWatch(rec, it) {
+  const seq = ++pvLoadSeq;
+  setTimeout(() => {
+    if (seq !== pvLoadSeq || pv !== rec || pvList[pvIdx] !== it || curView !== "player" || pvPaused || locked()) return;
+    let st = -99;
+    try { st = rec.p.getPlayerState(); } catch (e) {}
+    if (st === -1 || st === 5) pvFail(undefined, true);
+  }, 20000);
+}
 function loadPvItem() {
+  pvLoadSeq++; // an older "did it start?" check is not about this load
   const it = pvList[pvIdx];
   if (!it) { showView("home"); renderHome(); return; }
   document.getElementById("pvTitle").textContent = it.title;
+  pvView.classList.toggle("ytv", it.kind === "yt"); // full screen: YouTube writes its own title, see the CSS
   document.getElementById("pvSound").textContent = cfg.soundOn ? "🔊" : "🔇";
   document.getElementById("pvLike").textContent = cfg.liked[itemKey(it)] ? "❤️" : "🤍";
   const pvtb = document.getElementById("pvToggle");
@@ -4500,7 +4680,10 @@ function loadPvItem() {
   document.getElementById("pvSpin").style.display = "block";
   const pvb = document.getElementById("pvBar");
   pvb.style.transition = "none"; pvb.style.width = "0%"; void pvb.offsetWidth; pvb.style.transition = "";
+  document.getElementById("pvTime").textContent = "";
+  pvDragDrop();
   pvPaused = false;
+  pvWake(); // full screen: the bars show while a video loads
   // back to the 16:9 box until a device video or classic reports its own shape
   pvMedia.classList.remove("nat");
   pvMedia.style.removeProperty("--ar");
@@ -4516,6 +4699,15 @@ function loadPvItem() {
         document.getElementById("pvSpin").style.display !== "none") kidHint("🦉 It's on its way…", 4000);
   }, 7000);
 
+  // the player booted at launch is still on its way: it becomes this video's player and starts it the moment it is ready
+  if (it.kind === "yt" && pv && pv.kind === "yt" && pv.warm && !pv.ready && pv.p) {
+    const adopted = pv;
+    adopted.warm = false;
+    pvMedia.insertAdjacentHTML("afterbegin",
+      '<img class="pvpre" src="https://i.ytimg.com/vi/' + it.id + '/hqdefault.jpg" data-vid="' + it.id + '" data-alt="mqdefault,default" onload="thumbOk(this)" onerror="thumbErr(this)">');
+    setTimeout(() => { if (pv === adopted && !adopted.ready) pvFail(undefined, true); }, 12000);
+    return;
+  }
   // fast path: reuse the live YouTube player — video swaps beat full reboots
   if (it.kind === "yt" && pv && pv.kind === "yt" && pv.ready) {
     const old = pvMedia.querySelector(".pvpre");
@@ -4527,6 +4719,8 @@ function loadPvItem() {
       pv.p.loadVideoById(rsf && rsf.t > 10 ? { videoId: it.id, startSeconds: rsf.t } : it.id);
       cfg.soundOn ? (pv.p.unMute(), pv.p.setVolume(100)) : pv.p.mute();
     } catch (e) { pvFail(undefined, true); }
+    if (pv && pv.warm) { const firstUse = pv; firstUse.warm = false; firstUse.own = true; pvFirstPlayCheck(firstUse); } // booted at launch: this is its first start
+    if (pv) pvSwapWatch(pv, it);
     return;
   }
 
@@ -4570,26 +4764,8 @@ function loadPvItem() {
               if (st === -1) { try { rec.p.mute(); rec.p.playVideo(); showSoundHint(); } catch (e) {} }
             }, 3500);
           },
-          onStateChange: (ev) => {
-            if (ev.data === YT.PlayerState.ENDED) pvEnded();
-            if (ev.data === YT.PlayerState.PLAYING) {
-              if (locked()) { try { pv.p.pauseVideo(); } catch (e) {} return; }
-              hidePvDone();
-              pvPaused = false; // keep the ⏸/▶ button truthful
-              const ptb = document.getElementById("pvToggle");
-              ptb.textContent = "⏸"; ptb.setAttribute("aria-label", "Pause");
-              document.getElementById("pvSpin").style.display = "none";
-              const pp = pvMedia.querySelector(".pvpre");
-              if (pp) pp.remove();
-            }
-          },
-          onError: (ev) => {
-            let vid = null;
-            try { vid = (ev.target.getVideoData() || {}).video_id; } catch (e) {}
-            if (okId(vid)) noteYtError(vid, ev && ev.data);
-            // 100/101/150 = removed, private or not allowed here: trying again cannot help
-            pvFail(undefined, [100, 101, 150].indexOf(Number(ev && ev.data)) === -1);
-          }
+          onStateChange: pvYtState,
+          onError: pvYtError
         }
       });
       setTimeout(() => { if (pv === rec && !rec.ready) pvFail(undefined, true); }, 12000);
@@ -4672,8 +4848,8 @@ function pvFail(msg, canRetry) {
   clearTimeout(pvSlowTimer);
   // (z-index 6: above the tap layer, so the Try again button can be pressed)
   pvMedia.innerHTML =
-    '<div style="position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:20px;background:linear-gradient(160deg,#2b1c57,#0e0a1f)">' +
-    '<div style="font-size:56px">🙈</div><p style="margin:0;font-weight:700">' + escapeHtml(msg || ytFailMessage()) + "</p>" +
+    '<div class="pvfail">' +
+    '<div class="face">🙈</div><p>' + escapeHtml(msg || ytFailMessage()) + "</p>" +
     (canRetry ? '<button class="softbtn pvretry" id="pvRetry">🔄 Try again</button>' : "") + "</div>";
   if (canRetry) {
     const rb = document.getElementById("pvRetry");
@@ -4686,6 +4862,7 @@ function pvFail(msg, canRetry) {
     setTimeout(() => { if (rb.isConnected && !locked() && curView === "player") try { rb.focus({ preventScroll: true }); } catch (e) {} }, 80);
   }
   pv = null;
+  pvWake(); // full screen: Back and the buttons show while this card is up
 }
 
 /* ---- when a video ends: nothing starts by itself unless the parent chose it ----
@@ -4721,6 +4898,9 @@ function pvAfterEnd() {
 const pvDone = document.getElementById("pvDone");
 let pvDoneSeq = 0;
 function showPvDone() {
+  pvWake(); // full screen: the bars come back with the end card
+  pvDragDrop(); // a finger still on the line: letting go must not start the finished video again
+  pvView.classList.add("ended"); // full screen: the lower bar steps aside for the card's own buttons
   const seq = ++pvDoneSeq;
   const nextIt = pvList.length > 1 ? pvList[(pvIdx + 1) % pvList.length] : null;
   const nb = document.getElementById("pvdNext"), pic = document.getElementById("pvdNextPic");
@@ -4753,6 +4933,7 @@ function hidePvDone() {
   if (!pvDone.classList.contains("on")) return;
   pvDoneSeq++;
   pvDone.classList.remove("on");
+  pvView.classList.remove("ended");
 }
 document.getElementById("pvdAgain").addEventListener("click", () => {
   if (locked()) return;
@@ -4808,8 +4989,291 @@ document.getElementById("pvToggle").addEventListener("click", () => {
   if (pvDone.classList.contains("on")) { if (!locked()) { hidePvDone(); autoRun = 0; loadPvItem(); } return; }
   pvToggle();
 });
-document.getElementById("pvTap").addEventListener("click", () => { if (Date.now() >= pvTapGuard) pvToggle(); });
+document.getElementById("pvTap").addEventListener("click", () => {
+  if (pvCine && pvView.classList.contains("quiet")) { pvWake(); return; } // full screen, bars away: the tap brings them back
+  if (Date.now() >= pvTapGuard) pvToggle();
+  pvWake();
+});
 document.getElementById("pvNext").addEventListener("click", () => pvNext());
+/* ---------------- forward / back, the line that can be dragged, full screen ----------------
+   The app's own controls: YouTube's stay switched off, because they lead out of the app. */
+const pvView = document.getElementById("playerView");
+let pvDrag = null, pvFxTimer = null, pvSeekAsk = null;
+/* [where it is, how long it is] in seconds for what is playing, or null while that is not known */
+function pvTimes() {
+  if (!pv) return null;
+  try {
+    if (pv.kind === "yt") {
+      if (!pv.ready) return null;
+      // loadVideoById is async: for a moment the player still reports the video before
+      const vd = pv.p.getVideoData && pv.p.getVideoData(), want = pvList[pvIdx] && pvList[pvIdx].id;
+      if (vd && vd.video_id && want && vd.video_id !== want) return null;
+      const d = pv.p.getDuration(), t = pv.p.getCurrentTime();
+      return d > 0 ? [t, d] : null;
+    }
+    const dv = pv.v.duration;
+    return dv > 0 && isFinite(dv) ? [pv.v.currentTime, dv] : null;
+  } catch (e) { return null; }
+}
+const pvClock = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function pvPaintTime(t, d) {
+  const el = document.getElementById("pvTime");
+  if (el) el.textContent = d > 0 && isFinite(d) ? pvClock(t) + " / " + pvClock(d) : "";
+}
+function pvSeekTo(t) {
+  const td = pvTimes();
+  if (!td || locked()) return;
+  if (t < td[0] - 1 && lastOneNoBack()) return; // (a drag back)
+  t = Math.max(0, Math.min(td[1] - 1.5, t)); // never onto the very end: how a video ends stays the video's own business
+  if (pv.kind === "yt") {
+    const cur = pvList[pvIdx];
+    pvSeekAsk = cur && cur.kind === "yt" ? { id: cur.id, t: t, at: Date.now(), used: false } : null;
+    try { pv.p.seekTo(t, true); } catch (e) {}
+  } else { try { pv.v.currentTime = t; } catch (e) {} }
+  document.getElementById("pvBar").style.width = Math.min(100, t / td[1] * 100) + "%";
+  pvPaintTime(t, td[1]);
+}
+function pvJump(by) {
+  if (locked() || pvDone.classList.contains("on")) return;
+  if (by < 0 && lastOneNoBack()) return;
+  const td = pvTimes();
+  if (td) pvSeekTo(td[0] + by);
+  else if (pv && pv.kind === "vid" && pv.v.readyState > 0) {
+    // a file that does not say how long it is (some screen recordings): the browser keeps the jump inside it
+    try { pv.v.currentTime = Math.max(0, pv.v.currentTime + by); } catch (e) { return; }
+  } else return;
+  const fx = document.getElementById("pvFx");
+  fx.textContent = by < 0 ? "⏪" : "⏩";
+  fx.classList.add("on");
+  clearTimeout(pvFxTimer);
+  pvFxTimer = setTimeout(() => fx.classList.remove("on"), 520);
+  pvWake();
+}
+document.getElementById("pvBack10").addEventListener("click", () => pvJump(-10));
+document.getElementById("pvFwd10").addEventListener("click", () => pvJump(10));
+/* dragging the line (from age 5; small children drag by accident). A turned player (.rot) runs top to bottom. */
+const pvSeekEl = document.getElementById("pvSeek");
+const pvSeekAt = ev => {
+  const r = pvSeekEl.getBoundingClientRect();
+  const f = pvView.classList.contains("rot") ? (ev.clientY - r.top) / (r.height || 1) : (ev.clientX - r.left) / (r.width || 1);
+  return Math.max(0, Math.min(1, f));
+};
+const pvDragShow = () => {
+  document.getElementById("pvBar").style.width = pvDrag * 100 + "%";
+  const td = pvTimes();
+  if (td) pvPaintTime(pvDrag * td[1], td[1]);
+};
+pvSeekEl.addEventListener("pointerdown", ev => {
+  if (tier() === "little" || locked() || pvDone.classList.contains("on") || !pvTimes()) return;
+  pvDrag = pvSeekAt(ev);
+  try { pvSeekEl.setPointerCapture(ev.pointerId); } catch (e) {}
+  pvSeekEl.classList.add("drag");
+  pvDragShow();
+  pvWake();
+});
+pvSeekEl.addEventListener("pointermove", ev => { if (pvDrag !== null) { pvDrag = pvSeekAt(ev); pvDragShow(); pvWake(); } });
+const pvDragEnd = commit => () => {
+  if (pvDrag === null) return;
+  const f = pvDrag, td = pvTimes();
+  pvDrag = null;
+  pvSeekEl.classList.remove("drag");
+  if (commit && td) pvSeekTo(f * td[1]);
+};
+pvSeekEl.addEventListener("pointerup", pvDragEnd(true));
+pvSeekEl.addEventListener("pointercancel", pvDragEnd(false));
+pvSeekEl.addEventListener("lostpointercapture", pvDragEnd(false)); // comes after pointerup too, when nothing is left to do
+const pvDragDrop = pvDragEnd(false); // another video loads, or the player is left, in the middle of a drag
+
+/* ⏪ ⏩ in a short: 5 seconds back or forward */
+function spJump(i, by) {
+  if (i !== active || !sp || !spReady || locked() || !entries[i] || entries[i].dead || document.querySelector(".reelDone")) return;
+  try {
+    const vd = sp.getVideoData && sp.getVideoData();
+    if (vd && vd.video_id && spVideoId && vd.video_id !== spVideoId) return; // the short before is still on its way out
+    const st = sp.getPlayerState();
+    if (st === -1 || st === 5) return; // not started yet: a jump would start it behind a pause
+    if (by < 0 && lastOneNoBack()) return;
+    const d = sp.getDuration(), t = sp.getCurrentTime();
+    if (!(d > 0)) return;
+    const to = Math.max(0, Math.min(d - 1, t + by));
+    sp.seekTo(to, true);
+    const bar = reelEls[i].querySelector(".progress i");
+    if (bar) bar.style.width = Math.min(100, to / d * 100) + "%";
+  } catch (e) {}
+}
+
+/* Full screen ("cinema"): asked for with the button ("btn") or by turning a phone on its side ("auto").
+   "btn" also asks the browser for its own full screen and for the screen to turn (Android can do both,
+   an iPhone neither: there the video fills the app's window, and an upright phone gets the player turned). */
+let pvCine = null, pvQuietTimer = null, pvFsOurs = false;
+let pvNoAuto = false;  // full screen was left by hand on a phone that lies on its side: it stays left until the phone is upright again
+let pvTurning = false; // the screen itself may be about to turn (Android): the turn by CSS waits for that answer
+let pvTurnSeq = 0;      // each try at full screen has its own answer: a late one from the try before is not taken
+const pvPhoneOnSide = () => window.innerWidth > window.innerHeight && window.innerHeight <= 500;
+/* the two bars show; while a video plays in full screen they step aside again after a moment */
+function pvWake() {
+  pvView.classList.remove("quiet");
+  clearTimeout(pvQuietTimer);
+  if (!pvCine) return;
+  pvQuietTimer = setTimeout(() => {
+    if (!pvCine || curView !== "player") return;
+    if (pvDrag === null && !pvDone.classList.contains("on") && !locked() && pvPlaying()) pvView.classList.add("quiet");
+    else pvWake(); // paused, at its end or still loading: they stay, and the question is asked again
+  }, 3500);
+}
+function pvCineFit() {
+  if (!pvCine) return;
+  const a = document.getElementById("app");
+  const rot = !pvTurning && pvCine === "btn" && a.clientHeight > a.clientWidth && window.matchMedia("(pointer: coarse)").matches;
+  pvView.classList.toggle("rot", rot);
+  a.classList.toggle("cineRot", rot); // the hints turn with the player
+  if (rot) { pvView.style.setProperty("--cine-w", a.clientHeight + "px"); pvView.style.setProperty("--cine-h", a.clientWidth + "px"); }
+  setTimeout(sizeDataSaver, 60); // the data saver's inner size follows the new box
+}
+function pvCinema(mode) {
+  if (mode === pvCine) return;
+  const was = pvCine;
+  pvCine = mode;
+  pvView.classList.toggle("cine", !!mode);
+  const fb = document.getElementById("pvFull");
+  fb.setAttribute("aria-pressed", mode ? "true" : "false");
+  fb.setAttribute("aria-label", mode ? "Leave full screen" : "Full screen");
+  if (was === "btn" && pvFsOurs) { // give the browser's full screen and the turned screen back
+    pvFsOurs = false;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    try { if (document.fullscreenElement && document.exitFullscreen) { const x = document.exitFullscreen(); if (x && x.catch) x.catch(() => {}); } } catch (e) {}
+  }
+  if (!mode) {
+    pvView.classList.remove("rot", "quiet");
+    document.getElementById("app").classList.remove("cineRot");
+    pvTurning = false;
+    pvTurnSeq++;
+    clearTimeout(pvQuietTimer);
+    setTimeout(sizeDataSaver, 60);
+    return;
+  }
+  let screenMayTurn = false;
+  pvTurning = false;
+  const turn = ++pvTurnSeq;
+  if (mode === "btn") {
+    const root = document.documentElement;
+    screenMayTurn = !!(root.requestFullscreen && screen.orientation && screen.orientation.lock);
+    pvTurning = screenMayTurn;
+    // the answer is in (the screen turned, or it will not): only now may the player be turned by CSS
+    const settled = () => { if (turn === pvTurnSeq && pvTurning) { pvTurning = false; pvCineFit(); } };
+    try {
+      const pr = root.requestFullscreen ? root.requestFullscreen({ navigationUI: "hide" }) : null;
+      if (pr && pr.then) pr.then(() => {
+        if (pvCine !== "btn") { try { const x = document.exitFullscreen(); if (x && x.catch) x.catch(() => {}); } catch (e) {} return; } // left again meanwhile
+        pvFsOurs = true;
+        try {
+          const lk = screen.orientation && screen.orientation.lock ? screen.orientation.lock("landscape") : null;
+          if (lk && lk.then) lk.then(settled, settled); else settled();
+        } catch (e) { settled(); }
+      }, settled);
+      else settled();
+    } catch (e) { settled(); }
+    setTimeout(settled, 1500); // no answer at all
+  }
+  if (screenMayTurn) setTimeout(sizeDataSaver, 60); else pvCineFit();
+  setTimeout(pvCineFit, 450); // once the screen has turned, or has not
+  pvWake();
+}
+/* the phone was turned, or the window changed: a phone on its side shows the video full screen by itself */
+function pvCineOnTurn() {
+  if (!pvPhoneOnSide()) pvNoAuto = false;
+  if (curView !== "player") return;
+  if (!pvCine && pvPhoneOnSide() && !pvNoAuto) pvCinema("auto");
+  else if (pvCine === "auto" && !pvPhoneOnSide()) pvCinema(null);
+  else pvCineFit();
+}
+window.addEventListener("resize", pvCineOnTurn);
+// the button does what it shows: in full screen (by the button, or because the phone lies on its side) it leaves; otherwise it enters
+document.getElementById("pvFull").addEventListener("click", () => {
+  if (pvCine) { pvNoAuto = pvPhoneOnSide(); pvCinema(null); }
+  else pvCinema("btn");
+});
+document.addEventListener("fullscreenchange", () => {
+  // the browser's full screen was left with the system's own Back or Esc: the app follows
+  if (!document.fullscreenElement && pvFsOurs) { pvFsOurs = false; if (pvCine === "btn") { pvNoAuto = pvPhoneOnSide(); pvCinema(null); } }
+  else pvCineFit();
+});
+pvView.addEventListener("pointermove", ev => { if (pvCine && ev.pointerType === "mouse") pvWake(); });
+pvView.addEventListener("focusin", () => { if (pvCine) pvWake(); });
+let pvTabbed = false; // the focus was last moved with Tab (keyboard), not put there by a tap or click
+document.addEventListener("keydown", e => { if (e.key === "Tab") pvTabbed = true; }, true);
+document.addEventListener("pointerdown", () => { pvTabbed = false; }, true);
+pvView.addEventListener("click", () => { if (pvCine) pvWake(); }); // any tap: a failure card lies over the tap layer
+document.addEventListener("keydown", () => { if (pvCine && curView === "player") pvWake(); }, true);
+
+/* what YouTube tells the video player (one copy, for a player booted by a tap and for the one booted at launch) */
+function pvYtState(ev) {
+  if (ev.data === YT.PlayerState.ENDED) pvEnded();
+  if (ev.data === YT.PlayerState.PLAYING) {
+    if (pv && pv.warm) { try { pv.p.pauseVideo(); } catch (e) {} return; } // a player that only waits never plays by itself
+    if (locked()) { try { pv.p.pauseVideo(); } catch (e) {} return; }
+    hidePvDone();
+    pvSeekAsk = null; // it plays: the last jump was followed
+    pvPaused = false; // keep the ⏸/▶ button truthful
+    const ptb = document.getElementById("pvToggle");
+    ptb.textContent = "⏸"; ptb.setAttribute("aria-label", "Pause");
+    document.getElementById("pvSpin").style.display = "none";
+    const pp = pvMedia.querySelector(".pvpre");
+    if (pp) pp.remove();
+  }
+}
+function pvYtError(ev) {
+  let vid = null;
+  try { vid = (ev.target.getVideoData() || {}).video_id; } catch (e) {}
+  // error 5 soon after a jump: the player could not follow it (seen after a far jump). The same video
+  // is started once more at the place that was asked for; a second failure gets the Try again card.
+  const sk = pvSeekAsk, cur = pvList[pvIdx];
+  if (Number(ev && ev.data) === 5 && sk && !sk.used && Date.now() - sk.at < 60000 && cur && cur.kind === "yt" && cur.id === sk.id
+      && pv && pv.kind === "yt" && pv.ready && curView === "player" && !locked() && !takenDown(cur)) {
+    sk.used = true;
+    try {
+      if (pvPaused || document.hidden) pv.p.cueVideoById({ videoId: sk.id, startSeconds: sk.t }); // paused, or the app is in the background: it only waits there
+      else {
+        document.getElementById("pvSpin").style.display = "block";
+        pv.p.loadVideoById({ videoId: sk.id, startSeconds: sk.t });
+        pvSwapWatch(pv, cur);
+      }
+      return;
+    } catch (e) {}
+  }
+  if (okId(vid)) noteYtError(vid, ev && ev.data);
+  // 100/101/150 = removed, private or not allowed here: trying again cannot help
+  pvFail(undefined, [100, 101, 150].indexOf(Number(ev && ev.data)) === -1);
+}
+/* a player's very first start may be refused sound (iPhones): muted playback instead of a frozen picture; any tap unmutes */
+function pvFirstPlayCheck(rec) {
+  setTimeout(() => {
+    if (pv !== rec || pvPaused || curView !== "player" || locked()) return;
+    let st = -99;
+    try { st = rec.p.getPlayerState(); } catch (e) {}
+    if (st === -1 || st === 5) { try { rec.p.mute(); rec.p.playVideo(); showSoundHint(); } catch (e) {} }
+  }, 3500);
+}
+/* the player booted at launch became ready after a video was tapped: start that video */
+function pvStartAdopted(rec) {
+  const it = pvList[pvIdx];
+  if (curView !== "player" || !it || it.kind !== "yt") { rec.warm = true; return; } // the child left again: it waits for the next tap, as before
+  rec.own = true;
+  const rs = cfg.resume[itemKey(it)], what = rs && rs.t > 10 ? { videoId: it.id, startSeconds: rs.t } : it.id;
+  try {
+    cfg.soundOn ? (rec.p.unMute(), rec.p.setVolume(100)) : rec.p.mute();
+    if (pvPaused || locked()) { // a pause or a lock screen arrived while it booted
+      if (locked()) pvPaused = true;
+      const rb = document.getElementById("pvToggle");
+      rb.textContent = "▶"; rb.setAttribute("aria-label", "Play");
+      rec.p.cueVideoById(what);
+      document.getElementById("pvSpin").style.display = "none";
+      return;
+    }
+    rec.p.loadVideoById(what);
+  } catch (e) { pvFail(undefined, true); return; }
+  pvFirstPlayCheck(rec);
+}
 document.getElementById("pvSound").addEventListener("click", () => { toggleSound(); document.getElementById("pvSound").textContent = cfg.soundOn ? "🔊" : "🔇"; });
 document.getElementById("pvLike").addEventListener("click", () => {
   const it = pvList[pvIdx];
@@ -4853,6 +5317,7 @@ document.addEventListener("touchstart", attemptAutoUnmute, true);
 /* ---------------- progress + watch time ---------------- */
 let clipLeft = { key: null, s: 0 }; // seconds left in the video or short playing now (for "last one")
 setInterval(() => {
+  if (pvCine && pvView.classList.contains("rot") && (locked() || gateWrap.style.display === "flex")) pvCinema(null);
   if (curView === "shorts" && active !== null && sp && spReady) {
     let t = 0, d = 0, match = true;
     try {
@@ -4881,7 +5346,10 @@ setInterval(() => {
     else { t = pv.v.currentTime; d = pv.v.duration || 0; }
     if (!match) return;
     clipLeft = { key: pvList[pvIdx] ? itemKey(pvList[pvIdx]) : null, s: d > 0 && isFinite(d) ? Math.max(0, d - t) : 0 };
-    document.getElementById("pvBar").style.width = (d > 0 ? Math.min(100, t / d * 100) : 0) + "%";
+    if (pvDrag === null) {
+      document.getElementById("pvBar").style.width = (d > 0 ? Math.min(100, t / d * 100) : 0) + "%";
+      pvPaintTime(t, d);
+    }
     // continue-watching: remember position in longer videos
     const cw = pvList[pvIdx];
     if (cw && cw.fmt !== "short" && d > 60 && t > 10) {
@@ -4987,6 +5455,14 @@ function runPendingEnd() {
   if (f && !locked()) f();
 }
 function graceOn() { return cfg.lastGrace !== false; }
+/* the time is up (or a blink break or bedtime is due) and waits only for the end of what plays now:
+   going back in it would stretch the wait, so ⏪ and a drag back say so instead */
+function lastOneNoBack() {
+  const k = playingKey() || (curView === "player" && pvList[pvIdx] ? itemKey(pvList[pvIdx]) : curView === "shorts" && active !== null && entries[active] ? itemKey(entries[active]) : null);
+  const on = !!k && ((limitReached() && graceKey === k) || (eyeBreakDue() && eyeGraceKey === k) || !!(bedGrace && bedGrace.key === k && inBedtime()));
+  if (on) kidHint("🦉 This is the last one!", 2500);
+  return on;
+}
 function limitSecs() { return cfg.timeLimitMin > 0 ? cfg.timeLimitMin * 60 + (cfg.watch.bonus || 0) : Infinity; }
 function limitReached() { return cfg.watch.secs >= limitSecs(); }
 function eyeBreakDue() { return cfg.eye.breakMin > 0 && eyeSecs >= cfg.eye.breakMin * 60; }
@@ -5917,6 +6393,7 @@ function applyTakedowns() {
   } else if (sp && spReady && spVideoId && idTakenDown(spVideoId)) {
     try { sp.stopVideo(); } catch (e) {} // the shorts player kept warm behind another screen
   }
+  if (pv && pv.warm && pv.cued && idTakenDown(pv.cued)) { teardownPlayer(true); if (curView === "home") pvWarmSoon(1500); }
   const cur = pvList[pvIdx];
   if (takenDown(cur)) {
     const showing = curView === "player";
@@ -6393,6 +6870,8 @@ document.addEventListener("keydown", (e) => {
   if (panel.style.display === "flex" || gateWrap.style.display === "flex") return;
   if (curView === "player") {
     const isPress = e.key === " " || e.key === "Enter";
+    // a button of the two bars that was reached with Tab presses itself (the browser's own click)
+    if (isPress && pvTabbed && e.target && e.target.closest && e.target.closest(".pv-top button, .pv-controls button")) return;
     // a focused "All done" or "Try again" button presses itself (the browser's own click)
     if (isPress && e.target && e.target.closest && e.target.closest("#pvDone, #pvRetry")) return;
     // the card is up: OK / Space = watch it again, like its ▶; the arrows move between its buttons
@@ -6407,6 +6886,9 @@ document.addEventListener("keydown", (e) => {
       return;
     }
     if (isPress) { e.preventDefault(); pvToggle(); }
+    else if (e.key === "MediaRewind" || e.key === "j" || e.key === "J") { e.preventDefault(); pvJump(-10); }
+    else if (e.key === "MediaFastForward" || e.key === "l" || e.key === "L") { e.preventDefault(); pvJump(10); }
+    else if ((e.key === "f" || e.key === "F") && !e.repeat) { e.preventDefault(); document.getElementById("pvFull").click(); }
     else if (e.key === "ArrowRight") { e.preventDefault(); pvNext(); }
     else if (e.key === "m" || e.key === "M") toggleSound();
     return;
@@ -6901,6 +7383,30 @@ function gSound(name) {
     });
   } catch (e) {}
 }
+/* One struck note for the music games: n = 0..14 walks up the C major scale from middle C (7 = the
+   C above, 14 = two octaves up). Returns false (and stays silent) when sound is off or a lock screen
+   is up, so a game must always show the same thing as well. */
+const G_NOTES = [261.63, 293.66, 329.63, 349.23, 392, 440, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5];
+function gNote(n, len) {
+  if (!cfg.soundOn || locked()) return false;
+  try {
+    gAudio = gAudio || new (window.AudioContext || window.webkitAudioContext)();
+    if (gAudio.state === "suspended") gAudio.resume();
+    const f = G_NOTES[Math.max(0, Math.min(G_NOTES.length - 1, Math.round(n) || 0))];
+    const d = Math.max(0.15, Math.min(1.5, len || 0.6)), t = gAudio.currentTime + 0.01;
+    // a struck bar: a quick attack and a long ring, with a quiet octave on top
+    [[f, 0.2, "triangle"], [f * 2, 0.05, "sine"]].forEach(([hz, vol, type]) => {
+      const o = gAudio.createOscillator(), g = gAudio.createGain();
+      o.type = type; o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(gAudio.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    });
+    return true;
+  } catch (e) { return false; }
+}
 /* Speaks through the device's own voices. Returns false (and stays silent)
    when sound is off or no voice exists for the language, so a game can
    fall back to showing the text. */
@@ -6975,6 +7481,7 @@ function makeGameApi(def, sess) {
     age: cfg.age || 4,
     reducedMotion: RM.matches,
     sound: gSound,
+    note: gNote,
     speak: gSpeak,
     rand: n => Math.floor(Math.random() * n),
     shuffle(a) {
@@ -7039,7 +7546,7 @@ function makeGameApi(def, sess) {
    toon-games-staging by kit/integrate.js (which also stamps GAMES_VER).
    It is fetched the first time the Games tab opens, so games never slow
    down app launch, and a game that fails to load can't touch the videos. */
-const GAMES_VER = "e14d49e3a7";
+const GAMES_VER = "968fe3be2e";
 let gamesLoadState = "idle"; // idle | loading | slow | ready | failed
 let gamesLoadTry = 0, gamesScript = null; // "Try again" replaces a stalled <script>
 let gHubRefocus = false; // focus was in the hub when its last focusable element went away
