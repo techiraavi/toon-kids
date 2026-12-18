@@ -4656,16 +4656,29 @@ function openPlayer(list, idx) {
   loadPvItem();
 }
 /* a swap in a live player that never starts (the connection dropped): the Try again card instead of a spinner
-   without end. Each check belongs to one load: the next load, of any video, cancels it. */
+   without end. Each check belongs to one load: the next load, of any video, cancels it.
+   YouTube may play an advert first. Then it reports "not started" (-1) while the advert's time runs, and after
+   the advert the time stands still while the video itself loads. So: nothing has moved at all since the load
+   began - the card after 3 seconds; something ran and then stands still - the video gets 15 seconds. */
 let pvLoadSeq = 0;
+let pvSwapWait = 20000; // how long a load may take before it is looked at
 function pvSwapWatch(rec, it) {
   const seq = ++pvLoadSeq;
-  setTimeout(() => {
-    if (seq !== pvLoadSeq || pv !== rec || pvList[pvIdx] !== it || curView !== "player" || pvPaused || locked()) return;
-    let st = -99;
-    try { st = rec.p.getPlayerState(); } catch (e) {}
-    if (st === -1 || st === 5) pvFail(undefined, true);
-  }, 20000);
+  const still = () => seq === pvLoadSeq && pv === rec && pvList[pvIdx] === it && curView === "player" && !pvPaused && !locked();
+  let lastT = null, movedAt = 0, everMoved = false;
+  const look = () => {
+    if (!still()) return;
+    let st = -99, t = -1;
+    try { st = rec.p.getPlayerState(); t = rec.p.getCurrentTime(); } catch (e) {}
+    if (st !== -1 && st !== 5) return; // it plays, buffers, is paused or ended: the player itself reports from here on
+    const now = Date.now();
+    if (lastT === null || Math.abs(t - lastT) > 0.5) { if (lastT !== null) everMoved = true; movedAt = now; }
+    lastT = t;
+    if (!everMoved && t < 0.5 && now - movedAt >= 2900) { pvFail(undefined, true); return; } // nothing ever moved
+    if (now - movedAt >= 14900) { pvFail(undefined, true); return; }                         // it all stands still
+    setTimeout(look, 3000);
+  };
+  setTimeout(look, pvSwapWait);
 }
 function loadPvItem() {
   pvLoadSeq++; // an older "did it start?" check is not about this load
